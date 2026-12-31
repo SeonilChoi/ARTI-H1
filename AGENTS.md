@@ -69,6 +69,12 @@ ARTI-H1 프로젝트는 세 에이전트의 삼각 협업 구조로 운영됩니
 3. 이 과정은 최대 3라운드까지 반복합니다.
 4. 3라운드 내에 해결되지 않거나 에이전트 간 의견이 충돌하면 즉시 사용자에게 보고합니다.
 
+### 루프 자동화 (`scripts/agent_loop.py`)
+
+- 다중 라운드 작업 시 총괄 매니저는 체크리스트를 `.tmp/task.md`에 저장한 뒤 `python scripts/agent_loop.py --task-file .tmp/task.md`를 1회 실행해 최대 3라운드 루프를 자동 수행하고, `.tmp/loop_summary.md`만 확인해 보고합니다.
+- 스크립트는 위 모델·추론 강도·호출 원칙의 플래그를 기본값으로 명시 전달합니다. 단순 문서·소규모 작업은 `--claude-effort medium`, 안전 핵심 검토는 `--codex-effort high`를 추가로 지정합니다.
+- 스크립트가 `NEEDS_USER_CONFIRM`(종료 코드 `2`), 3라운드 `FAIL`(종료 코드 `1`), 또는 `ERROR`(종료 코드 `3`)로 중단되면 즉시 사용자에게 보고합니다.
+
 ## 세션 인수인계 (HANDOFF.md)
 
 멀티 PC(로컬 PC ↔ 리눅스 운영자 PC) 간 작업 맥락은 Git push/pull로 공유합니다.
