@@ -30,6 +30,31 @@ ARTI-H1 프로젝트는 세 에이전트의 삼각 협업 구조로 운영됩니
 - 버그, 엣지 케이스, 성능 이슈, 요구사항 누락만 지적합니다.
 - 검토 결과를 PASS 또는 FAIL로 판정합니다.
 
+## 에이전트별 모델 및 추론 강도
+
+각 에이전트의 우선 모델과 추론 강도 기준은 다음과 같습니다.
+
+| 역할 | 도구 | 우선 모델 | 추론 강도 |
+| --- | --- | --- | --- |
+| 총괄 매니저 / 통역사 | Antigravity | Gemini 4 Neon | High |
+| 실행 | Claude Code | `claude-fable-5-2` | 기본 `--effort high` (단순 문서·소규모 작업은 `--effort medium`) |
+| 검토 (읽기 전용) | Codex CLI | `gpt-6.3-astra` | `codex exec` 호출 시 일반 검토 `--effort medium`, 안전 핵심 검토 `--effort high` |
+
+### 추론 강도 기준
+
+- 총괄 매니저 / 통역사 (Antigravity): Gemini 4 Neon (High)를 사용합니다.
+- 실행 (Claude Code): 모델은 `claude-fable-5-2`를 사용합니다.
+  - 기본: `--effort high`
+  - 단순 문서·소규모 작업: `--effort medium`
+- 검토 (Codex CLI — 읽기 전용): 모델은 `gpt-6.3-astra`를 사용합니다.
+  - 일반 검토: `codex exec` 호출 시 `--effort medium`
+  - 안전 핵심 검토(하드웨어 안전·비상정지·제어 및 게이트웨이 핵심 로직): `codex exec` 호출 시 `--effort high`
+
+### 호출 원칙
+
+- 멀티 PC(로컬 PC ↔ 리눅스 운영자 PC) 간 설정 불일치를 막기 위해, 총괄 매니저가 `claude -p` 및 `codex exec`를 호출할 때 `--model`과 `--effort` 플래그를 명시적으로 전달합니다. (Codex CLI는 최상위 `codex` 명령이 아닌 `codex exec` 호출에서 `--effort`를 전달합니다.)
+- 사용자가 별도의 모델/강도를 지시하거나 할당량·장애로 전환이 필요한 경우에는 사용자 확인 후 변경합니다.
+
 ## 피드백 루프
 
 1. Codex가 FAIL(수정 필요) 판정을 내리면, 총괄 매니저가 지적 사항을 정리해 Claude에게 수정을 지시합니다.
