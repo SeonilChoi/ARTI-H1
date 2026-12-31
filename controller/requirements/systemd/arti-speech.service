@@ -1,0 +1,16 @@
+# Speaker program (behavior, a ROS 2 node): says the sentences that arrive on /humanoid/speech.
+# It never moves the robot. Installed by requirements/install-services.sh.
+[Unit]
+Description=humanoid: speaker program
+After=arti-zenoh-bridge.service sound.target
+Wants=arti-zenoh-bridge.service
+
+[Service]
+User=@USER@
+SupplementaryGroups=audio
+ExecStart=/bin/bash -c 'source @WORKSPACE@/install/setup.bash && exec ros2 run behavior speech'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

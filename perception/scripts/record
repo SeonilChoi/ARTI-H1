@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""ros2 run perception record (perception/tools/record.py)."""
+
+import sys
+
+from perception.tools.record import main
+
+sys.exit(main())

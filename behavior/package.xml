@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>behavior</name>
+  <version>0.1.0</version>
+  <description>
+    On-board behavior of the robot. So far: the speaker program (speech), which says the sentences of
+    /humanoid/speech through the speaker, one at a time.
+  </description>
+  <maintainer email="seonilchoi98@gmail.com">SeonilChoi</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <!-- Speech message (interfaces/ros2/msgs, in the same colcon workspace) -->
+  <depend>humanoid_interfaces</depend>
+  <depend>yaml-cpp</depend>
+  <!-- sherpa-onnx comes from ~/.local (or SHERPA_ONNX_DIR); not a rosdep key -->
+
+  <!-- aplay plays the sound -->
+  <exec_depend>alsa-utils</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

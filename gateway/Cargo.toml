@@ -1,0 +1,25 @@
+[package]
+name = "gateway"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Gateway between an LLM (MCP) and the robot"
+
+[[bin]]
+name = "gateway"
+path = "src/main.rs"
+
+[dependencies]
+# MCP server over stdio (official Rust SDK).
+rmcp = { version = "=3.17.1", features = ["transport-io"] }
+# Robot link. TCP transport only: no TLS stack, no C code.
+zenoh = { version = "=1.10.2", default-features = false, features = ["transport_tcp"] }
+tokio = { version = "=1.55.1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+# preserve_order: results and audit records keep their field order.
+serde_json = { version = "=1.0.158", features = ["preserve_order"] }
+serde_yaml = "=0.9.34"
+regex = "=1.13.2"
+uuid = { version = "=1.30.0", features = ["v4"] }
+chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }
+sha2 = "=0.11.3"
