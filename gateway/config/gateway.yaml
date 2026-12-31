@@ -12,8 +12,8 @@ robot:
     switch_timeout: 3.0
     connect_timeout: 5.0
   config_file: ../../controller/config/arti_h1/robot.yaml   # relative to this file
-  walk_range_key: olaf.walk_command_range     # [[vx min, max], [vy ...], [wz ...]]  m/s, m/s, rad/s
-  stand_range_key: olaf.stand_command_range   # [[dz min, max], [roll ...], [pitch ...], [yaw ...]]  m, rad
+  walk_range_key: arti_h1.walk_command_range     # [[vx min, max], [vy ...], [wz ...]]  m/s, m/s, rad/s
+  stand_range_key: arti_h1.stand_command_range   # [[dz min, max], [roll ...], [pitch ...], [yaw ...]]  m, rad
 
 session:
   model_id: gemini-3.8-flash         # written to the audit log (the MCP server cannot see the model); match the client

@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Training and play outputs (checkpoints, videos, hydra runs)
+logs/
+outputs/
+*.pt

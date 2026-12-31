@@ -132,16 +132,16 @@ void robot::ArtiH1::initialize() {
     previous_actions2_.fill(0.0);
     previous_actions3_.fill(0.0);
     q_target_ = default_pose_;   // the env resets its joint target to the default pose
-    // olaf: start standing (nominal standing reference = the default stance), estimator re-anchors on the first step
-    olaf_walking_ = false;
-    olaf_stand_request_ = false;
-    olaf_both_down_prev_ = true;
-    olaf_est_init_ = false;
-    olaf_est_steps_ = 0;
-    olaf_g_.fill(0.0);
-    olaf_g_target_.fill(0.0);
-    olaf_g_target_filt_.fill(0.0);
-    olaf_phase_ = olaf_walk_start_phase_;
+    // loco: start standing (nominal standing reference = the default stance), estimator re-anchors on the first step
+    loco_walking_ = false;
+    loco_stand_request_ = false;
+    loco_both_down_prev_ = true;
+    loco_est_init_ = false;
+    loco_est_steps_ = 0;
+    loco_g_.fill(0.0);
+    loco_g_target_.fill(0.0);
+    loco_g_target_filt_.fill(0.0);
+    loco_phase_ = loco_walk_start_phase_;
 }
 
 void robot::ArtiH1::home(uint8_t index) {

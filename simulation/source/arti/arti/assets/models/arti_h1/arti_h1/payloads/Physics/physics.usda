@@ -1,0 +1,718 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.2"
+    }
+    defaultPrim = "arti_h1"
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    upAxis = "Z"
+)
+
+over "arti_h1"
+{
+    over "Geometry"
+    {
+        over "pelvis" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "NewtonArticulationRootAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+        )
+        {
+            double[] newton:inertia = [0.04460825552, 0.04985348035, 0.05624649428, -0.00183270488, -0.00061250625, 0.00019934289]
+            bool newton:selfCollisionEnabled = 0
+            point3f physics:centerOfMass = (0.00128, 0.00093, 0.34666)
+            float3 physics:diagonalInertia = (0.04400884, 0.0504066, 0.056292787)
+            float physics:mass = 6.57351
+            quatf physics:principalAxes = (0.9879626, -0.028172193, -0.025978569, 0.1498711)
+
+            over "trunk" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                point3f physics:centerOfMass = (0, 0, 0)
+                float3 physics:diagonalInertia = (0, 0, 0)
+                float physics:mass = 1e-9
+                quatf physics:principalAxes = (1, 0, 0, 0)
+            }
+
+            over "left_hip_rotation" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0.00009589156, 0.00012917937, 0.00009046976, 1.4e-10, -0.00003655749, 3e-11]
+                point3f physics:centerOfMass = (-0.04224, 0, -0.02268)
+                float3 physics:diagonalInertia = (0.000056522797, 0.00012917937, 0.00012983852)
+                float physics:mass = 0.09099
+                quatf physics:principalAxes = (0.9166403, 0.000057460922, -0.3997131, 0.000024176352)
+
+                over "left_hip" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0.00122141675, 0.00287639429, 0.00278917343, -0.00059793825, -2.785e-7, -0.00000157959]
+                    point3f physics:centerOfMass = (0.02194, 0.01328, 0.00007)
+                    float3 physics:diagonalInertia = (0.00102799, 0.0027891665, 0.0030698278)
+                    float physics:mass = 1.13213
+                    quatf physics:principalAxes = (0.7002104, 0.6967304, 0.10973603, 0.11059021)
+
+                    over "left_thigh" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0.00011507397, 0.00013946452, 0.00002630919, 8e-11, 2e-10, -0.00000803453]
+                        point3f physics:centerOfMass = (0, -0.00559, -0.03722)
+                        float3 physics:diagonalInertia = (0.00002574155, 0.00011507397, 0.00014003216)
+                        float physics:mass = 0.09972
+                        quatf physics:principalAxes = (-0.48205832, 0.51731867, 0.5173186, 0.4820608)
+
+                        over "left_shin" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                        )
+                        {
+                            double[] newton:inertia = [0.00048196435, 0.00075471067, 0.00038332497, -4.2436e-7, -8.3999e-7, 0.0000264859]
+                            point3f physics:centerOfMass = (-0.00006, -0.01801, -0.00272)
+                            float3 physics:diagonalInertia = (0.0003814391, 0.00048197, 0.00075659086)
+                            float physics:mass = 0.58461
+                            quatf physics:principalAxes = (0.5198897, -0.4834591, -0.48049533, -0.51488465)
+
+                            over "left_foot_rotation" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                            )
+                            {
+                                double[] newton:inertia = [0.00102748188, 0.0009198749, 0.00040431476, 0.0000052976, 0.00000394474, -0.00024770724]
+                                point3f physics:centerOfMass = (0.00008, 0.01342, -0.03029)
+                                float3 physics:diagonalInertia = (0.0003045464, 0.0010183139, 0.0010288112)
+                                float physics:mass = 0.71432
+                                quatf physics:principalAxes = (0.70428795, -0.008905064, -0.6617869, 0.25678253)
+
+                                over "left_foot_link" (
+                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                )
+                                {
+                                    double[] newton:inertia = [0.00012505445, 0.00025719788, 0.00030262171, -6.7529e-7, -0.00001979152, 3.337e-8]
+                                    point3f physics:centerOfMass = (-0.02608, -0.00011, -0.03899)
+                                    float3 physics:diagonalInertia = (0.00012287193, 0.00025720097, 0.00030480116)
+                                    float physics:mass = 0.20959
+                                    quatf physics:principalAxes = (0.99849325, -0.0012592472, -0.05480676, 0.0024195304)
+
+                                    over "left_foot_2" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0, 0, 0)
+                                        float physics:mass = 1e-9
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                    }
+
+                                    over "left_foot_imu_link" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0, 0, 0)
+                                        float physics:mass = 1e-9
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            over "right_hip_rotation" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0.00009589156, 0.00012917937, 0.00009046976, 1.4e-10, -0.00003655749, 3e-11]
+                point3f physics:centerOfMass = (-0.04224, 0, -0.02268)
+                float3 physics:diagonalInertia = (0.000056522797, 0.00012917937, 0.00012983852)
+                float physics:mass = 0.09099
+                quatf physics:principalAxes = (0.9166403, 0.000057460922, -0.3997131, 0.000024176352)
+
+                over "right_hip" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0.00122141675, 0.00287639429, 0.00278917343, -0.00059793825, -2.785e-7, -0.00000157959]
+                    point3f physics:centerOfMass = (0.02194, 0.01328, 0.00007)
+                    float3 physics:diagonalInertia = (0.00102799, 0.0027891665, 0.0030698278)
+                    float physics:mass = 1.13213
+                    quatf physics:principalAxes = (0.7002104, 0.6967304, 0.10973603, 0.11059021)
+
+                    over "right_thigh" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0.00011507397, 0.00013946452, 0.00002630919, 8e-11, 2e-10, -0.00000803453]
+                        point3f physics:centerOfMass = (0, -0.00558, -0.03722)
+                        float3 physics:diagonalInertia = (0.00002574155, 0.00011507397, 0.00014003216)
+                        float physics:mass = 0.09972
+                        quatf physics:principalAxes = (-0.48205832, 0.51731867, 0.5173186, 0.4820608)
+
+                        over "right_shin" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                        )
+                        {
+                            double[] newton:inertia = [0.00048196435, 0.00075471067, 0.00038332497, -4.2436e-7, -8.3999e-7, 0.0000264859]
+                            point3f physics:centerOfMass = (-0.00006, -0.01801, -0.00272)
+                            float3 physics:diagonalInertia = (0.0003814391, 0.00048197, 0.00075659086)
+                            float physics:mass = 0.58461
+                            quatf physics:principalAxes = (0.5198897, -0.4834591, -0.48049533, -0.51488465)
+
+                            over "right_foot_rotation" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                            )
+                            {
+                                double[] newton:inertia = [0.00102748188, 0.0009198749, 0.00040431476, 0.0000052976, 0.00000394474, -0.00024770724]
+                                point3f physics:centerOfMass = (0.00008, 0.01342, -0.03029)
+                                float3 physics:diagonalInertia = (0.0003045464, 0.0010183139, 0.0010288112)
+                                float physics:mass = 0.71432
+                                quatf physics:principalAxes = (0.70428795, -0.008905064, -0.6617869, 0.25678253)
+
+                                over "right_foot_link" (
+                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                )
+                                {
+                                    double[] newton:inertia = [0.00012505445, 0.00025719788, 0.00030262171, -6.7529e-7, -0.00001979152, 3.337e-8]
+                                    point3f physics:centerOfMass = (-0.02608, -0.00011, -0.03899)
+                                    float3 physics:diagonalInertia = (0.00012287193, 0.00025720097, 0.00030480116)
+                                    float physics:mass = 0.20959
+                                    quatf physics:principalAxes = (0.99849325, -0.0012592472, -0.05480676, 0.0024195304)
+
+                                    over "right_foot_2" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0, 0, 0)
+                                        float physics:mass = 1e-9
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                    }
+
+                                    over "right_foot_imu_link" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0, 0, 0)
+                                        float physics:mass = 1e-9
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            over "imu_link" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                point3f physics:centerOfMass = (0, 0, 0)
+                float3 physics:diagonalInertia = (0, 0, 0)
+                float physics:mass = 1e-9
+                quatf physics:principalAxes = (1, 0, 0, 0)
+            }
+
+            over "camera_link" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                point3f physics:centerOfMass = (0, 0, 0)
+                float3 physics:diagonalInertia = (0, 0, 0)
+                float physics:mass = 1e-9
+                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                over "camera_depth_optical_frame" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0, 0, 0)
+                    float physics:mass = 1e-9
+                    quatf physics:principalAxes = (1, 0, 0, 0)
+                }
+
+                over "camera_color_frame" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0, 0, 0)
+                    float physics:mass = 1e-9
+                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                    over "camera_color_optical_frame" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                        point3f physics:centerOfMass = (0, 0, 0)
+                        float3 physics:diagonalInertia = (0, 0, 0)
+                        float physics:mass = 1e-9
+                        quatf physics:principalAxes = (1, 0, 0, 0)
+                    }
+                }
+            }
+
+            over "lidar_link" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                point3f physics:centerOfMass = (0, 0, 0)
+                float3 physics:diagonalInertia = (0, 0, 0)
+                float physics:mass = 1e-9
+                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                over "lidar_imu_link" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0, 0, 0, 0, 0, 0]
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0, 0, 0)
+                    float physics:mass = 1e-9
+                    quatf physics:principalAxes = (1, 0, 0, 0)
+                }
+            }
+        }
+    }
+
+    over "Physics"
+    {
+        def PhysicsRevoluteJoint "left_hip_yaw" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation>
+            point3f physics:localPos0 = (0, 0.07, 0.28299)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, -1, 0, 0)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "left_hip_roll" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip>
+            point3f physics:localPos0 = (-0.06325, 0, -0.065)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 0, -1, 0)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "left_hip_pitch" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh>
+            point3f physics:localPos0 = (0.06275, 0.0057, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, -0.9238795, 0, -0.38268352)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "left_knee" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin>
+            point3f physics:localPos0 = (0, -0.0114, -0.074)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, -0.70710677, 0, 0.70710677)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 90
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "left_ankle_pitch" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 24
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 286.4789
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation>
+            point3f physics:localPos0 = (-1.3877788e-17, 0.0024, -0.074)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.9238795, 0, -0.3826835, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 24
+        }
+
+        def PhysicsRevoluteJoint "left_ankle_roll" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 24
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 286.4789
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation/left_foot_link>
+            point3f physics:localPos0 = (0.0255, 0.0033, -0.06)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 24
+        }
+
+        def PhysicsRevoluteJoint "right_hip_yaw" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation>
+            point3f physics:localPos0 = (0, -0.07, 0.28299)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, -3.267949e-7, -1, 0)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "right_hip_roll" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip>
+            point3f physics:localPos0 = (-0.06325, 0, -0.065)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 0, -1, 0)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "right_hip_pitch" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh>
+            point3f physics:localPos0 = (0.06275, 0.0057, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (6.0557297e-18, -0.9238795, 5.6842475e-17, -0.38268352)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "right_knee" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 23.7
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 1718.8734
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin>
+            point3f physics:localPos0 = (0, -0.0114, -0.074)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (9.136441e-19, -0.70710677, -1.4142004e-16, 0.70710677)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 90
+            custom float urdf:limit:effort = 23.7
+        }
+
+        def PhysicsRevoluteJoint "right_ankle_pitch" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 24
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 286.4789
+            uniform token physics:axis = "Y"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation>
+            point3f physics:localPos0 = (0, 0.0024, -0.074)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.9238795, 8.800275e-18, -0.38268352, -9.50956e-17)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 24
+        }
+
+        def PhysicsRevoluteJoint "right_ankle_roll" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 24
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 286.4789
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation/right_foot_link>
+            point3f physics:localPos0 = (0.0255, 0.0033, -0.06)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -45.000004
+            float physics:upperLimit = 45.000004
+            custom float urdf:limit:effort = 24
+        }
+
+        def PhysicsFixedJoint "trunk_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/trunk>
+            point3f physics:localPos0 = (0, 0, 0.2896)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "left_foot_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation/left_foot_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation/left_foot_link/left_foot_2>
+            point3f physics:localPos0 = (-0.02587, -1.3877788e-17, -0.05334)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "right_foot_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation/right_foot_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation/right_foot_link/right_foot_2>
+            point3f physics:localPos0 = (-0.02587, -1.3877788e-17, -0.05334)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "imu_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/imu_link>
+            point3f physics:localPos0 = (0.04688, 0, 0.3126)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "camera_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/camera_link>
+            point3f physics:localPos0 = (0.1319, 0.0475, 0.33113)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "lidar_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/lidar_link>
+            point3f physics:localPos0 = (-0.026, -0.00001, 0.44429)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "left_foot_imu_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation/left_foot_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/left_hip_rotation/left_hip/left_thigh/left_shin/left_foot_rotation/left_foot_link/left_foot_imu_link>
+            point3f physics:localPos0 = (-0.066, -1.3877788e-17, -0.0335)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, -4.994387e-11, 4.9943865e-11, 0.70710677)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "right_foot_imu_frame"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation/right_foot_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/right_hip_rotation/right_hip/right_thigh/right_shin/right_foot_rotation/right_foot_link/right_foot_imu_link>
+            point3f physics:localPos0 = (-0.066, -1.3877788e-17, -0.0335)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -9.803149e-18, -9.803256e-18, -0.70710677)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "camera_depth_optical_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/camera_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/camera_link/camera_depth_optical_frame>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.5, -0.5, 0.5, -0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "camera_color_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/camera_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/camera_link/camera_color_frame>
+            point3f physics:localPos0 = (0, -0.02375, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "camera_color_optical_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/camera_link/camera_color_frame>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/camera_link/camera_color_frame/camera_color_optical_frame>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.5, -0.5, 0.5, -0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "lidar_imu_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </arti_h1/Geometry/pelvis/lidar_link>
+            custom rel physics:body1
+            append rel physics:body1 = </arti_h1/Geometry/pelvis/lidar_link/lidar_imu_link>
+            point3f physics:localPos0 = (-0.007698, -0.014655, 0.00667)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+    }
+}
+

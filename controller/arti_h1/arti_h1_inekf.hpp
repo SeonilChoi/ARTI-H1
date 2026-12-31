@@ -1,8 +1,8 @@
-#ifndef ROBOT_ROBOTS_OLAF_INEKF_HPP_
-#define ROBOT_ROBOTS_OLAF_INEKF_HPP_
+#ifndef ARTI_H1_INEKF_HPP_
+#define ARTI_H1_INEKF_HPP_
 
 // Contact-aided invariant EKF (Hartley, Ghaffari, Eustice, Grizzle, IJRR 2020), right-invariant form of the open-source
-// invariant-ekf library: the Olaf paper's state estimator [42]. C++ twin of arti_h1_olaf olaf/inekf.py (InEKF), which
+// invariant-ekf library: the arXiv 2512.16705 paper's state estimator [42]. C++ twin of humanoid_sim arti_h1/inekf.py (InEKF), which
 // runs in the training loop for the actor observation: same equations, same order, double precision.
 //
 //   state X in SE_4(3): R (body -> world), v, p (body origin = IMU), d_L, d_R (sole contact points, world)
@@ -23,7 +23,7 @@
 
 namespace robot {
 
-class OlafInEKF {
+class ArtiH1InEKF {
 public:
     static constexpr int DIM = 21;
     static constexpr int IR = 0, IV = 3, IP = 6, ID = 9, IBG = 15, IBA = 18;
@@ -145,7 +145,7 @@ private:
         return m;
     }
 
-    // Exp(phi) and the left Jacobian (small-angle series below 1e-6 rad), as olaf/inekf.py so3_exp_jl
+    // Exp(phi) and the left Jacobian (small-angle series below 1e-6 rad), as arti_h1/inekf.py so3_exp_jl
     static void exp_jl(const Eigen::Vector3d& phi, Eigen::Matrix3d& E, Eigen::Matrix3d& J) {
         const double th = phi.norm();
         const Eigen::Matrix3d K = skew(phi), K2 = K * K;
@@ -203,4 +203,4 @@ private:
 
 }  // namespace robot
 
-#endif  // ROBOT_ROBOTS_OLAF_INEKF_HPP_
+#endif  // ARTI_H1_INEKF_HPP_

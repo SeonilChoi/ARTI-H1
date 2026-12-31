@@ -1,6 +1,6 @@
 // Policy inference time on this computer. Moves nothing: no motor, IMU or pad is opened.
 //
-// Loads the walking and the standing ONNX model the robot yaml names (model_file, olaf.stand_model_file) through
+// Loads the walking and the standing ONNX model the robot yaml names (model_file, arti_h1.stand_model_file) through
 // controller::OnnxPolicy, the class the controller runs, feeds random observations and times every update().
 // Pass: the slowest update of each model is shorter than the control period (policy.control_dt).
 //
@@ -114,8 +114,8 @@ int main(int argc, char** argv) {
 
         std::vector<std::pair<std::string, std::string>> models;
         models.emplace_back("walk", robot["model_file"].as<std::string>());
-        if (robot["olaf"] && robot["olaf"]["stand_model_file"]) {
-            models.emplace_back("stand", robot["olaf"]["stand_model_file"].as<std::string>());
+        if (robot["arti_h1"] && robot["arti_h1"]["stand_model_file"]) {
+            models.emplace_back("stand", robot["arti_h1"]["stand_model_file"].as<std::string>());
         }
 
         std::printf("policy_bench: %d runs after %d warm-up runs, control period %.1f ms\n", o.runs, o.warmup,

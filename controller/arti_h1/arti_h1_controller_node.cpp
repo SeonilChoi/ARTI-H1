@@ -1,7 +1,7 @@
 // arti_h1_controller node: the ARTI-H1 robot class (arti_h1/, ONNX policies, state machine, stops,
 // safety reactions) on the hardware nodes, plus the thin I3 interface to the gateway / behaviour side.
 //
-// The control loop runs in this node's own thread on a steady clock at policy.control_dt (olaf: 50 Hz):
+// The control loop runs in this node's own thread on a steady clock at policy.control_dt (arti_h1: 50 Hz):
 // observation() then control() every period. It never runs in an executor
 // callback. Hardware data comes through robot_io over the hardware nodes' topics (RosMotorIO / RosImuIO / RosJoyIO),
 // the safety board through the safety_link node (RosSafetyIO). The ESP32 heartbeat counter advances only from this
@@ -14,7 +14,7 @@
 //   pub  /humanoid/policy_switched    PolicySwitched, when a WALK / STAND switch finishes
 //   pub  /humanoid/robot_heartbeat    Heartbeat (component "robot"), 10 Hz from the main loop
 // Commands move the robot only in autonomous mode (parameter i3.enable, then START on the pad in stand-neutral);
-// the physical pad always takes over (ArtiH1::olaf_update_mode).
+// the physical pad always takes over (ArtiH1::loco_update_mode).
 //
 // Parameters:
 //   robot_config_file          robot yaml (robot.yaml)

@@ -12,21 +12,21 @@
 
 #include <yaml-cpp/yaml.h>
 
-#include "arti_h1/olaf_math.hpp"
+#include "arti_h1/arti_h1_math.hpp"
 
 namespace robot {
 namespace arti_h1_detail {
 
-using olaf::append_vector;
-using olaf::wrap_angle;
-using olaf::yaw_of;
+using arti_h1_math::append_vector;
+using arti_h1_math::wrap_angle;
+using arti_h1_math::yaw_of;
 
-inline constexpr std::size_t NUM_JOINTS = olaf::kNumJoints;
-// arti_h1_olaf ArtiH1OlafEnv (robot yaml policy.observation: olaf): walking 80, standing 79 (see arti_h1.hpp).
-inline constexpr std::size_t OLAF_WALK_OBSERVATION_SIZE = olaf::kWalkObservationSize;
-inline constexpr std::size_t OLAF_STAND_OBSERVATION_SIZE = olaf::kStandObservationSize;
+inline constexpr std::size_t NUM_JOINTS = arti_h1_math::kNumJoints;
+// humanoid_sim ArtiH1LocoEnv (robot yaml policy.observation: arti_h1): walking 80, standing 79 (see arti_h1.hpp).
+inline constexpr std::size_t ARTI_H1_WALK_OBSERVATION_SIZE = arti_h1_math::kWalkObservationSize;
+inline constexpr std::size_t ARTI_H1_STAND_OBSERVATION_SIZE = arti_h1_math::kStandObservationSize;
 inline constexpr auto STAND_UP_TIME = std::chrono::seconds(3);
-inline constexpr double PI = olaf::kPi;
+inline constexpr double PI = arti_h1_math::kPi;
 
 inline constexpr auto HOMING_PERIOD = std::chrono::milliseconds(10);
 inline constexpr auto HOMING_SETTLE_TIME = std::chrono::milliseconds(500);

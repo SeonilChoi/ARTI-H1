@@ -1,9 +1,9 @@
-#ifndef ARTI_H1_OLAF_MATH_HPP_
-#define ARTI_H1_OLAF_MATH_HPP_
+#ifndef ARTI_H1_MATH_HPP_
+#define ARTI_H1_MATH_HPP_
 
-// Pure numerics of the Olaf controller (no robot I/O, no ROS, Eigen only), so the host parity test
-// (arti_h1/test_olaf_parity.cpp) runs exactly the code ArtiH1 runs. Each function mirrors one piece
-// of the training env (humanoid-sim tasks/direct/olaf/olaf_env.py, ArtiH1OlafEnv), named next to it. The arithmetic is
+// Pure numerics of the ArtiH1 controller (no robot I/O, no ROS, Eigen only), so the host parity test
+// (arti_h1/test_arti_h1_parity.cpp) runs exactly the code ArtiH1 runs. Each function mirrors one piece
+// of the training env (humanoid-sim tasks/direct/arti_h1/arti_h1_loco_env.py, ArtiH1LocoEnv), named next to it. The arithmetic is
 // the one ArtiH1 always used; keep the order of operations when changing anything here.
 
 #include <algorithm>
@@ -17,7 +17,7 @@
 #include <Eigen/Geometry>
 
 namespace robot {
-namespace olaf {
+namespace arti_h1_math {
 
 constexpr std::size_t kNumJoints = 12;
 constexpr std::size_t kWalkObservationSize = 80;
@@ -36,7 +36,7 @@ inline void append_vector(const Eigen::Vector3d& value, std::vector<double>& vec
     vector.push_back(value.z());
 }
 
-// ArtiH1OlafEnv._walk_blend (+ the projection in _sample_commands): inverse-distance blend of the knn nearest clip keys,
+// ArtiH1LocoEnv._walk_blend (+ the projection in _sample_commands): inverse-distance blend of the knn nearest clip keys,
 // distances scaled by the command span; the commanded path velocity becomes the blend of those keys.
 inline std::array<double, 3> project_walk(const std::array<double, 3>& g,
                                           const std::vector<std::array<double, 3>>& keys,
@@ -63,7 +63,7 @@ inline std::array<double, 3> project_walk(const std::array<double, 3>& g,
     return out;
 }
 
-// Actor observation (ArtiH1OlafEnv._get_observations 'policy', actor_state_estimator), policy joint order:
+// Actor observation (ArtiH1LocoEnv._get_observations 'policy', actor_state_estimator), policy joint order:
 //   [0:3] pelvis position in the path frame (x, y) and height, [3:9] path_R_pelvis first two columns (row-major),
 //   [9:12] pelvis velocity (pelvis frame), [12:15] gyro (pelvis frame), [15:27] joint pos - default, [27:39] joint vel,
 //   [39:51] a(t), [51:63] a(t-1), [63:75] motor temperatures (clip, scaled to [-1, 1]),
@@ -124,7 +124,7 @@ inline void build_observation(const ObservationInput& in, std::vector<double>& o
     }
 }
 
-// One control step of the clock, the standing g follow and the path frame (ArtiH1OlafEnv._pre_physics_step and
+// One control step of the clock, the standing g follow and the path frame (ArtiH1LocoEnv._pre_physics_step and
 // _step_path on the estimator path frame): walking advances the phase and integrates g; standing moves g toward
 // g_target at stand_rate and converges the path frame to the feet midpoint and the mean sole heading. Then the path
 // frame is kept within path_max_distance / path_max_yaw of the pelvis.
@@ -173,7 +173,7 @@ inline void advance(const AdvanceInput& in, double& phase, std::array<double, 3>
     path[2] = in.root_yaw + std::clamp(wrap_angle(path[2] - in.root_yaw), -in.path_max_yaw, in.path_max_yaw);
 }
 
-// Runtime chain at the actuator rate (ArtiH1OlafEnv._apply_action, paper Sec. VII-C): first-order hold from q_des_prev
+// Runtime chain at the actuator rate (ArtiH1LocoEnv._apply_action, paper Sec. VII-C): first-order hold from q_des_prev
 // to q_des over n ticks, slew limit (rad per tick), first-order low-pass.
 inline double lowpass_alpha(double hz, double actuator_rate) {
     return hz > 0.0 ? 1.0 - std::exp(-2.0 * kPi * hz / actuator_rate) : 1.0;
@@ -200,12 +200,12 @@ inline void servo_tick(int& tick, int n, double slew, double alpha, const JointA
     }
 }
 
-// Policy switch = env reset (ArtiH1OlafEnv.live_set_mode / _reset_idx): the measured pose as an action
+// Policy switch = env reset (ArtiH1LocoEnv.live_set_mode / _reset_idx): the measured pose as an action
 inline double pose_action(double q, double default_q, double scale) {
     return std::clamp((q - default_q) / scale, -1.0, 1.0);
 }
 
-} // namespace olaf
+} // namespace arti_h1_math
 } // namespace robot
 
-#endif // ARTI_H1_OLAF_MATH_HPP_
+#endif // ARTI_H1_MATH_HPP_

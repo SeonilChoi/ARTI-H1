@@ -4,7 +4,7 @@
 // ARTI-H1 robot class. Sources by role (arti_h1/): arti_h1.cpp construction, observation.cpp state
 // estimate and observation, mode.cpp state machine / I3 mode / stops / control step, servo.cpp action
 // post-processing, safety.cpp ESP32 safety link, homing.cpp start-up and limp check, logging.cpp CSV logs and
-// printouts. The pure Olaf numerics are in arti_h1/olaf_math.hpp (host parity test).
+// printouts. The pure ArtiH1 numerics are in arti_h1/arti_h1_math.hpp (host parity test).
 
 #include <array>
 #include <atomic>
@@ -23,8 +23,8 @@
 
 #include "policy/robot.hpp"
 #include "policy/onnx_policy.hpp"
-#include "arti_h1/olaf_inekf.hpp"
-#include "arti_h1/olaf_math.hpp"
+#include "arti_h1/arti_h1_inekf.hpp"
+#include "arti_h1/arti_h1_math.hpp"
 #include "hardware/imu/sensor_interface.hpp"
 #include "hardware/safety/safety_link.hpp"
 
@@ -60,7 +60,7 @@ public:
     double imu_still_time() const { return imu_still_time_; }
     // control period of the policy loop (policy.control_dt): the controller node runs observation() / control() at it
     double control_dt() const { return control_dt_; }
-    // stop the olaf servo thread (it writes the motor commands); the controller node calls it before Robot::stop()
+    // stop the loco servo thread (it writes the motor commands); the controller node calls it before Robot::stop()
     void shutdown_servo();
 
     // Home-offset check (parameter no_torque): after homing (initialize()) every leg motor gets kp 0 (policy kd only,
@@ -109,7 +109,7 @@ public:
     void safety_stop();
 
     // ---------------------------------------------------------------------------------------------------------------
-    // I3 (ROS 2 controller node): autonomous mode, olaf policies only. Off unless enable_autonomous_mode(true)
+    // I3 (ROS 2 controller node): autonomous mode, arti_h1 policies only. Off unless enable_autonomous_mode(true)
     // (parameter i3.enable); then nothing below changes the pad behaviour.
     //   START on the pad toggles joystick <-> autonomous mode, only in stand-neutral: STAND policy running, no switch
     //   pending, sticks released, no IMU hold and no emergency stop (else the press is refused with a message).
@@ -158,12 +158,12 @@ private:
     bool prev_start_{false};
     ExternalCommand external_;
     uint64_t external_revision_done_{0};
-    uint32_t olaf_request_seq_{0};       // command_seq of the pending switch (0 = pad)
+    uint32_t loco_request_seq_{0};       // command_seq of the pending switch (0 = pad)
     uint32_t policy_switches_{0};
     uint32_t switch_command_seq_{0};
-    std::array<double, 3> olaf_meas_{};
+    std::array<double, 3> loco_meas_{};
     // START / pad override / leaving autonomous mode; returns true while the external command drives the robot
-    bool olaf_update_mode(const joy_interface::joy_data_t& joy, bool joy_ok);
+    bool loco_update_mode(const joy_interface::joy_data_t& joy, bool joy_ok);
     void home(uint8_t index);
 
     std::vector<pinocchio::JointIndex> joint_ids_;
@@ -184,12 +184,12 @@ private:
 
     std::vector<Eigen::Vector3d> foot_toe_offsets_;
 
-    // Policy settings from the robot yaml 'policy' / 'olaf' (must match the training env, ArtiH1OlafEnv).
+    // Policy settings from the robot yaml 'policy' / 'arti_h1' (must match the training env, ArtiH1LocoEnv).
     controller::OnnxPolicy* walk_policy_{nullptr};   // ONNX runner of the WALK policy (model_file)
 
     std::array<double, 12> default_pose_{};   // first reference frame, policy order
 
-    std::size_t observation_size_{80};       // log width (olaf walk 80; standing pads one column)
+    std::size_t observation_size_{80};       // log width (arti_h1 walk 80; standing pads one column)
 
     std::array<double, 12> policy_kp_{};      // motor.yaml kp / kd, driver units, motor index order
 
@@ -197,7 +197,7 @@ private:
 
     double control_dt_{1.0 / 60.0};
 
-    double gait_phase_{0.0};                  // logged 'phase' column: olaf walk phase (0 while standing)
+    double gait_phase_{0.0};                  // logged 'phase' column: loco walk phase (0 while standing)
 
     double initial_gait_phase_{0.0};          // clock at the policy start (training standstill = reference frame 0)
 
@@ -343,101 +343,101 @@ private:
     int safety_fault_bits() const;
 
     // ---------------------------------------------------------------------------------------------------------------
-    // policy.observation: "olaf" (the only one) = arti_h1_olaf (arXiv 2512.16705) walking + standing policies, one ONNX
-    // each (model_file = walking, olaf.stand_model_file = standing), switched with the pad (cross = walk, circle =
-    // stand; the robot starts standing). Observation = ArtiH1OlafEnv._get_observations (policy order):
+    // policy.observation: "arti_h1" (the only one) = humanoid_sim (arXiv 2512.16705) walking + standing policies, one ONNX
+    // each (model_file = walking, arti_h1.stand_model_file = standing), switched with the pad (cross = walk, circle =
+    // stand; the robot starts standing). Observation = ArtiH1LocoEnv._get_observations (policy order):
     //   pelvis position relative to the path frame (x, y, height) 3, pelvis orientation relative to the path frame
     //   (first two rotation-matrix columns, row-major) 6, pelvis linear velocity (pelvis frame) 3, gyro (pelvis frame) 3,
     //   joint pos - default 12, joint vel 12, a(t) 12, a(t-1) 12, motor temperatures (clip [70, 85] C, scaled to
     //   [-1, 1]) 12, then walking: gait phase (cos, sin) 2 + path velocity g (vx, vy, wz) 3 (80-D);
     //   standing: g = (dz, roll, pitch, yaw) of the trunk 4 (79-D).
-    // The pelvis pose / velocity / orientation come from olaf_estimate(): the contact-aided invariant EKF (OlafInEKF, the
+    // The pelvis pose / velocity / orientation come from loco_estimate(): the contact-aided invariant EKF (ArtiH1InEKF, the
     // paper's [42]) on the MTi-3 gyro / accelerometer and the leg kinematics; the path frame / phase / g follow the env
-    // (olaf_advance()). Runtime (paper Sec. VII-C): the policy runs at 50 Hz (policy.control_dt 0.02); its q_des is
-    // upsampled with a first-order hold to olaf.actuator_rate (600 Hz), slew limited and low-pass filtered at
-    // olaf.action_lowpass_hz (37.5 Hz) in the servo thread (olaf_servo_loop), which writes the motor commands.
-    bool olaf_obs_{false};
-    bool olaf_walking_{false};
+    // (loco_advance()). Runtime (paper Sec. VII-C): the policy runs at 50 Hz (policy.control_dt 0.02); its q_des is
+    // upsampled with a first-order hold to arti_h1.actuator_rate (600 Hz), slew limited and low-pass filtered at
+    // arti_h1.action_lowpass_hz (37.5 Hz) in the servo thread (loco_servo_loop), which writes the motor commands.
+    bool loco_obs_{false};
+    bool loco_walking_{false};
     // WALK -> STAND (BD-X Sec. VIII-A): circle requests the switch; the WALK policy keeps stepping at zero velocity until
     // the next touchdown (estimator contact: both soles down now, not both in the previous step), at most
-    // olaf.stand_switch_timeout s. Sim (scripts/eval_switch.py, 256 envs): 17.6 % switch falls vs 24.6 % immediate.
-    bool olaf_stand_request_{false};
-    bool olaf_both_down_prev_{true};
-    double olaf_stand_request_time_{0.0};
-    double olaf_stand_switch_timeout_{1.0};
-    // policy switch = env reset (ArtiH1OlafEnv._reset_idx): a(t), a(t-1) = the measured pose as an action,
+    // arti_h1.stand_switch_timeout s. Sim (scripts/eval_switch.py, 256 envs): 17.6 % switch falls vs 24.6 % immediate.
+    bool loco_stand_request_{false};
+    bool loco_both_down_prev_{true};
+    double loco_stand_request_time_{0.0};
+    double loco_stand_switch_timeout_{1.0};
+    // policy switch = env reset (ArtiH1LocoEnv._reset_idx): a(t), a(t-1) = the measured pose as an action,
     // clamp((q - default) / scale, -1, 1), and the servo (q_des ramp, low-pass) restarts at q. Without it the STAND
     // policy saw the WALK's +-1 knee actions in its history and saturated (11-20 robot runs, both knees -1 -> fall).
-    std::array<double, 12> olaf_action_scale_{0.3, 0.3, 0.3, 0.3, 0.7, 0.7, 0.8, 0.8, 0.6, 0.6, 0.35, 0.35};
+    std::array<double, 12> loco_action_scale_{0.3, 0.3, 0.3, 0.3, 0.7, 0.7, 0.8, 0.8, 0.6, 0.6, 0.35, 0.35};
     template <typename MotorStatus>
-    void olaf_switch_reset(const MotorStatus& motor_status);
-    std::unique_ptr<controller::OnnxPolicy> olaf_stand_controller_;
-    double olaf_walk_period_{0.8};
-    double olaf_walk_start_phase_{0.92};
-    double olaf_path_max_distance_{0.10};
-    double olaf_path_max_yaw_{0.35};
-    double olaf_stand_path_tau_{0.5};
-    std::array<double, 2> olaf_thermal_clip_{70.0, 85.0};
-    std::array<std::array<double, 2>, 3> olaf_walk_range_{};     // vx, vy, wz (min, max): full stick
-    std::array<std::array<double, 2>, 4> olaf_stand_range_{};    // dz, roll, pitch, yaw (min, max): full stick
-    std::array<double, 4> olaf_stand_rate_{};                    // max g change per second (standing)
-    std::vector<std::array<double, 3>> olaf_walk_keys_;          // reference clip keys (path velocity)
-    int olaf_knn_{4};
-    double olaf_contact_tolerance_{0.012};                       // m: a sole this close to the lowest sole is in contact
-    // estimator (ArtiH1OlafEnv._estimate): the filter restarts from the MTi-3 attitude on the first olaf_restart_steps
+    void loco_switch_reset(const MotorStatus& motor_status);
+    std::unique_ptr<controller::OnnxPolicy> loco_stand_controller_;
+    double loco_walk_period_{0.8};
+    double loco_walk_start_phase_{0.92};
+    double loco_path_max_distance_{0.10};
+    double loco_path_max_yaw_{0.35};
+    double loco_stand_path_tau_{0.5};
+    std::array<double, 2> loco_thermal_clip_{70.0, 85.0};
+    std::array<std::array<double, 2>, 3> loco_walk_range_{};     // vx, vy, wz (min, max): full stick
+    std::array<std::array<double, 2>, 4> loco_stand_range_{};    // dz, roll, pitch, yaw (min, max): full stick
+    std::array<double, 4> loco_stand_rate_{};                    // max g change per second (standing)
+    std::vector<std::array<double, 3>> loco_walk_keys_;          // reference clip keys (path velocity)
+    int loco_knn_{4};
+    double loco_contact_tolerance_{0.012};                       // m: a sole this close to the lowest sole is in contact
+    // estimator (ArtiH1LocoEnv._estimate): the filter restarts from the MTi-3 attitude on the first loco_restart_steps
     // estimates (the env: episode_length_buf <= 2), then propagates / corrects every control step
-    OlafInEKF olaf_ekf_;
-    int olaf_est_steps_{0};
-    static constexpr int olaf_restart_steps_ = 3;
-    bool olaf_est_init_{false};
-    Eigen::Matrix3d olaf_R_{Eigen::Matrix3d::Identity()};       // estimated world_R_pelvis
-    Eigen::Vector3d olaf_pos_{Eigen::Vector3d::Zero()};
-    Eigen::Vector3d olaf_vel_{Eigen::Vector3d::Zero()};
-    std::array<bool, 2> olaf_contact_{{true, true}};
-    std::array<Eigen::Vector3d, 2> olaf_feet_world_{};
-    std::array<double, 2> olaf_feet_yaw_{};
-    double olaf_root_yaw_{0.0};
-    std::array<double, 3> olaf_path_{};                          // x, y, psi
-    double olaf_phase_{0.0};
-    std::array<double, 4> olaf_g_{};
-    std::array<double, 4> olaf_g_target_{};
+    ArtiH1InEKF loco_ekf_;
+    int loco_est_steps_{0};
+    static constexpr int loco_restart_steps_ = 3;
+    bool loco_est_init_{false};
+    Eigen::Matrix3d loco_R_{Eigen::Matrix3d::Identity()};       // estimated world_R_pelvis
+    Eigen::Vector3d loco_pos_{Eigen::Vector3d::Zero()};
+    Eigen::Vector3d loco_vel_{Eigen::Vector3d::Zero()};
+    std::array<bool, 2> loco_contact_{{true, true}};
+    std::array<Eigen::Vector3d, 2> loco_feet_world_{};
+    std::array<double, 2> loco_feet_yaw_{};
+    double loco_root_yaw_{0.0};
+    std::array<double, 3> loco_path_{};                          // x, y, psi
+    double loco_phase_{0.0};
+    std::array<double, 4> loco_g_{};
+    std::array<double, 4> loco_g_target_{};
     // STAND stick shaping (operator comfort; slower than the training follow, so still in distribution):
-    // continuous deadzone, expo curve (olaf.stand_stick_expo, 0 = linear) and a first-order low-pass on the target
-    // (olaf.stand_target_tau s, 0 = off) before the stand_command_rate limit
-    double olaf_stand_stick_expo_{0.0};
-    double olaf_stand_target_tau_{0.0};
-    std::array<double, 4> olaf_g_target_filt_{};
-    bool olaf_prev_cross_{false};
-    bool olaf_prev_circle_{false};
-    bool olaf_stand_switch_{false};
-    std::array<double, 3> olaf_project_walk(const std::array<double, 3>& g) const;
-    void olaf_estimate(const Eigen::Matrix3d& world_R_root, const Eigen::Vector3d& gyro_root,
+    // continuous deadzone, expo curve (arti_h1.stand_stick_expo, 0 = linear) and a first-order low-pass on the target
+    // (arti_h1.stand_target_tau s, 0 = off) before the stand_command_rate limit
+    double loco_stand_stick_expo_{0.0};
+    double loco_stand_target_tau_{0.0};
+    std::array<double, 4> loco_g_target_filt_{};
+    bool loco_prev_cross_{false};
+    bool loco_prev_circle_{false};
+    bool loco_stand_switch_{false};
+    std::array<double, 3> loco_project_walk(const std::array<double, 3>& g) const;
+    void loco_estimate(const Eigen::Matrix3d& world_R_root, const Eigen::Vector3d& gyro_root,
                        const Eigen::Vector3d& accel_root, const Eigen::Vector3d& imu_root);
-    void olaf_reset_path();
-    void olaf_advance();
+    void loco_reset_path();
+    void loco_advance();
     // pad / I3 command of this tick: mode, WALK / STAND switching, control input g (observation())
-    void olaf_update_command(const motor_interface::motor_state_t* motor_status);
+    void loco_update_command(const motor_interface::motor_state_t* motor_status);
 
-    // servo thread (runtime chain): first-order hold from olaf_q_des_prev_ to olaf_q_des_ over the control period,
-    // slew limit olaf_rate_limit_ (rad/s), low-pass alpha = 1 - exp(-2 pi f_c / actuator_rate); policy order.
-    // Mirrors ArtiH1OlafEnv._apply_action (physics step = one servo tick).
-    double olaf_actuator_rate_{600.0};
-    double olaf_lowpass_hz_{37.5};          // WALK policy (training value)
-    double olaf_stand_lowpass_hz_{-1.0};    // STAND policy; < 0 = same as olaf_lowpass_hz_
-    bool olaf_servo_walking_{false};        // mode of the q_des in the servo (set with it, under the servo mutex)
-    double olaf_rate_limit_{5.24};
-    std::mutex olaf_servo_mutex_;
-    std::thread olaf_servo_thread_;
-    std::atomic<bool> olaf_servo_run_{false};       // thread alive
-    std::atomic<bool> olaf_servo_active_{false};    // thread writes the motor commands (false while holding / stopped)
-    std::array<double, 12> olaf_q_des_prev_{};
-    std::array<double, 12> olaf_q_des_{};
-    std::array<double, 12> olaf_q_filt_{};
-    int olaf_servo_tick_{0};                        // servo ticks since the last q_des
-    void olaf_servo_start();
-    void olaf_servo_stop();
-    void olaf_servo_loop();
-    void olaf_servo_set(const std::array<double, 12>& q_des);
+    // servo thread (runtime chain): first-order hold from loco_q_des_prev_ to loco_q_des_ over the control period,
+    // slew limit loco_rate_limit_ (rad/s), low-pass alpha = 1 - exp(-2 pi f_c / actuator_rate); policy order.
+    // Mirrors ArtiH1LocoEnv._apply_action (physics step = one servo tick).
+    double loco_actuator_rate_{600.0};
+    double loco_lowpass_hz_{37.5};          // WALK policy (training value)
+    double loco_stand_lowpass_hz_{-1.0};    // STAND policy; < 0 = same as loco_lowpass_hz_
+    bool loco_servo_walking_{false};        // mode of the q_des in the servo (set with it, under the servo mutex)
+    double loco_rate_limit_{5.24};
+    std::mutex loco_servo_mutex_;
+    std::thread loco_servo_thread_;
+    std::atomic<bool> loco_servo_run_{false};       // thread alive
+    std::atomic<bool> loco_servo_active_{false};    // thread writes the motor commands (false while holding / stopped)
+    std::array<double, 12> loco_q_des_prev_{};
+    std::array<double, 12> loco_q_des_{};
+    std::array<double, 12> loco_q_filt_{};
+    int loco_servo_tick_{0};                        // servo ticks since the last q_des
+    void loco_servo_start();
+    void loco_servo_stop();
+    void loco_servo_loop();
+    void loco_servo_set(const std::array<double, 12>& q_des);
 };
 
 } // namespace robot

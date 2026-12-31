@@ -1,5 +1,5 @@
-# arti_h1_olaf reference/build_reference.py walk clip keys (path velocity vx m/s, vy m/s, wz rad/s);
-# the controller projects the stick command onto them (ArtiH1OlafEnv._walk_blend)
+# humanoid_sim reference/build_reference.py walk clip keys (path velocity vx m/s, vy m/s, wz rad/s);
+# the controller projects the stick command onto them (ArtiH1LocoEnv._walk_blend)
 walk_keys:
 - [-0.033475, -0.045237, -0.133735]
 - [-0.043277, -0.05136, -0.07965]

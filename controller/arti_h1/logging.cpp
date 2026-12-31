@@ -76,10 +76,10 @@ void robot::ArtiH1::open_logs(const std::string& config_file, bool sensors_only,
             // fault bits: 1 IMU stopped, 2 motor link, 4 joystick lost, 8 IMU hold (policy stopped, pose held),
             // 16 emergency stop, 32 ToF protective stop cause present
             std::fprintf(log_file_, ",fault");
-            // olaf: mode (1 walk, 0 stand), estimated pelvis position / velocity (estimator world frame), path frame,
+            // loco: mode (1 walk, 0 stand), estimated pelvis position / velocity (estimator world frame), path frame,
             // estimated foot contacts, control input g (walk: vx vy wz, stand: dz roll pitch yaw)
-            if (olaf_obs_) {
-                std::fprintf(log_file_, ",olaf_walk,est_x,est_y,est_z,est_vx,est_vy,est_vz,path_x,path_y,path_psi,"
+            if (loco_obs_) {
+                std::fprintf(log_file_, ",loco_walk,est_x,est_y,est_z,est_vx,est_vy,est_vz,path_x,path_y,path_psi,"
                                         "contact_l,contact_r,g0,g1,g2,g3");
             }
             // ESP32 safety link (only with a link): link healthy, last ESP_STATUS fields, its age
@@ -143,21 +143,21 @@ void robot::ArtiH1::print_imu_test() const {
 void robot::ArtiH1::print_observation() const {
     const auto& o = observation_;
     constexpr double DEG = 180.0 / PI;
-    if (olaf_obs_) {
-        if (o.size() < OLAF_STAND_OBSERVATION_SIZE) return;
-        std::printf("\n[observe] olaf %s | pelvis in path frame x %+.3f y %+.3f height %+.4f m | path R row-major "
-                    "(%+.2f %+.2f / %+.2f %+.2f / %+.2f %+.2f)\n", olaf_walking_ ? "WALK" : "STAND", o[0], o[1], o[2],
+    if (loco_obs_) {
+        if (o.size() < ARTI_H1_STAND_OBSERVATION_SIZE) return;
+        std::printf("\n[observe] loco %s | pelvis in path frame x %+.3f y %+.3f height %+.4f m | path R row-major "
+                    "(%+.2f %+.2f / %+.2f %+.2f / %+.2f %+.2f)\n", loco_walking_ ? "WALK" : "STAND", o[0], o[1], o[2],
                     o[3], o[4], o[5], o[6], o[7], o[8]);
         std::printf("[observe] pelvis vel (pelvis frame) %+.3f %+.3f %+.3f m/s | gyro %+.3f %+.3f %+.3f rad/s | "
                     "contact L %d R %d | est pos %+.3f %+.3f %+.3f | path %+.3f %+.3f %+.1f deg\n", o[9], o[10], o[11],
-                    o[12], o[13], o[14], olaf_contact_[0] ? 1 : 0, olaf_contact_[1] ? 1 : 0, olaf_pos_.x(), olaf_pos_.y(),
-                    olaf_pos_.z(), olaf_path_[0], olaf_path_[1], olaf_path_[2] * DEG);
+                    o[12], o[13], o[14], loco_contact_[0] ? 1 : 0, loco_contact_[1] ? 1 : 0, loco_pos_.x(), loco_pos_.y(),
+                    loco_pos_.z(), loco_path_[0], loco_path_[1], loco_path_[2] * DEG);
         std::printf("[observe] joint               pos-default(deg)  vel(rad/s)  temp obs\n");
         for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
             std::printf("[observe]   %-18s %+8.2f          %+7.3f     %+.2f\n", kPolicyJointNames[i], o[15 + i] * DEG,
                         o[27 + i], o[63 + i]);
         }
-        std::printf("[observe] g (%+.3f %+.3f %+.3f %+.3f)\n", olaf_g_[0], olaf_g_[1], olaf_g_[2], olaf_g_[3]);
+        std::printf("[observe] g (%+.3f %+.3f %+.3f %+.3f)\n", loco_g_[0], loco_g_[1], loco_g_[2], loco_g_[3]);
         std::fflush(stdout);
         return;
     }
@@ -195,11 +195,11 @@ void robot::ArtiH1::write_log_row() {
         std::fprintf(log_file_, ",%d", last_motor_status_[joint_id_to_motor_index_.at(kinematics_->joint_id(name))].error);
     }
     std::fprintf(log_file_, ",%d", fault_);
-    if (olaf_obs_) {
+    if (loco_obs_) {
         std::fprintf(log_file_, ",%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d,%d,%.6g,%.6g,%.6g,%.6g",
-                     olaf_walking_ ? 1 : 0, olaf_pos_.x(), olaf_pos_.y(), olaf_pos_.z(), olaf_vel_.x(), olaf_vel_.y(),
-                     olaf_vel_.z(), olaf_path_[0], olaf_path_[1], olaf_path_[2], olaf_contact_[0] ? 1 : 0,
-                     olaf_contact_[1] ? 1 : 0, olaf_g_[0], olaf_g_[1], olaf_g_[2], olaf_g_[3]);
+                     loco_walking_ ? 1 : 0, loco_pos_.x(), loco_pos_.y(), loco_pos_.z(), loco_vel_.x(), loco_vel_.y(),
+                     loco_vel_.z(), loco_path_[0], loco_path_[1], loco_path_[2], loco_contact_[0] ? 1 : 0,
+                     loco_contact_[1] ? 1 : 0, loco_g_[0], loco_g_[1], loco_g_[2], loco_g_[3]);
     }
     if (safety_link_) {
         const auto& s = safety_view_.status;

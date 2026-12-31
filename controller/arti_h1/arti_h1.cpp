@@ -64,40 +64,40 @@ robot::ArtiH1::ArtiH1(const std::string& config_file, const std::string& model_f
     default_pose_ = read_array<NUM_JOINTS>(policy, "default_pose");
     // joint readings on the jig (no_torque report); zeros when the jig holds the joint zero pose
     if (policy["jig_pose"]) jig_pose_ = read_array<NUM_JOINTS>(policy, "jig_pose");
-    // the Olaf walk / stand policies are the only ones this controller runs
-    if (!policy["observation"] || policy["observation"].as<std::string>() != "olaf") {
-        throw std::runtime_error("[ArtiH1::ArtiH1] robot yaml policy.observation must be 'olaf'.");
+    // the ArtiH1 walk / stand policies are the only ones this controller runs
+    if (!policy["observation"] || policy["observation"].as<std::string>() != "arti_h1") {
+        throw std::runtime_error("[ArtiH1::ArtiH1] robot yaml policy.observation must be 'arti_h1'.");
     }
-    olaf_obs_ = true;
-    observation_size_ = OLAF_WALK_OBSERVATION_SIZE;   // log width; standing pads one column
-    std::cout << "[ArtiH1] observation: olaf (walk 80 / stand 79)" << std::endl;
-    if (olaf_obs_) {
-        const YAML::Node olaf = YAML::LoadFile(config_file)["olaf"];
-        if (!olaf) throw std::runtime_error("[ArtiH1::ArtiH1] policy.observation olaf needs an 'olaf' section.");
-        olaf_stand_controller_ = std::make_unique<controller::OnnxPolicy>(olaf["stand_model_file"].as<std::string>());
-        olaf_stand_controller_->initialize();
-        olaf_walk_period_ = olaf["walk_period"].as<double>();
-        olaf_walk_start_phase_ = olaf["walk_start_phase"].as<double>();
-        olaf_path_max_distance_ = olaf["path_max_distance"].as<double>();
-        olaf_path_max_yaw_ = olaf["path_max_yaw"].as<double>();
-        olaf_stand_path_tau_ = olaf["stand_path_tau"].as<double>();
-        const auto clip = olaf["thermal_clip"].as<std::vector<double>>();
-        olaf_thermal_clip_ = {clip.at(0), clip.at(1)};
-        const auto walk_range = olaf["walk_command_range"].as<std::vector<std::vector<double>>>();
-        const auto stand_range = olaf["stand_command_range"].as<std::vector<std::vector<double>>>();
+    loco_obs_ = true;
+    observation_size_ = ARTI_H1_WALK_OBSERVATION_SIZE;   // log width; standing pads one column
+    std::cout << "[ArtiH1] observation: arti_h1 (walk 80 / stand 79)" << std::endl;
+    if (loco_obs_) {
+        const YAML::Node loco = YAML::LoadFile(config_file)["arti_h1"];
+        if (!loco) throw std::runtime_error("[ArtiH1::ArtiH1] policy.observation arti_h1 needs an 'arti_h1' section.");
+        loco_stand_controller_ = std::make_unique<controller::OnnxPolicy>(loco["stand_model_file"].as<std::string>());
+        loco_stand_controller_->initialize();
+        loco_walk_period_ = loco["walk_period"].as<double>();
+        loco_walk_start_phase_ = loco["walk_start_phase"].as<double>();
+        loco_path_max_distance_ = loco["path_max_distance"].as<double>();
+        loco_path_max_yaw_ = loco["path_max_yaw"].as<double>();
+        loco_stand_path_tau_ = loco["stand_path_tau"].as<double>();
+        const auto clip = loco["thermal_clip"].as<std::vector<double>>();
+        loco_thermal_clip_ = {clip.at(0), clip.at(1)};
+        const auto walk_range = loco["walk_command_range"].as<std::vector<std::vector<double>>>();
+        const auto stand_range = loco["stand_command_range"].as<std::vector<std::vector<double>>>();
         if (walk_range.size() != 3 || stand_range.size() != 4) {
-            throw std::runtime_error("[ArtiH1::ArtiH1] olaf.walk_command_range needs 3, stand_command_range 4 [min, max] pairs.");
+            throw std::runtime_error("[ArtiH1::ArtiH1] arti_h1.walk_command_range needs 3, stand_command_range 4 [min, max] pairs.");
         }
-        for (std::size_t i = 0; i < 3; ++i) olaf_walk_range_[i] = {walk_range[i].at(0), walk_range[i].at(1)};
-        for (std::size_t i = 0; i < 4; ++i) olaf_stand_range_[i] = {stand_range[i].at(0), stand_range[i].at(1)};
-        olaf_stand_rate_ = read_array<4>(olaf, "stand_command_rate");
-        if (olaf["stand_stick_expo"]) olaf_stand_stick_expo_ = std::clamp(olaf["stand_stick_expo"].as<double>(), 0.0, 1.0);
-        if (olaf["stand_target_tau"]) olaf_stand_target_tau_ = std::max(0.0, olaf["stand_target_tau"].as<double>());
-        olaf_knn_ = olaf["reference_knn"].as<int>();
-        if (olaf["contact_tolerance"]) olaf_contact_tolerance_ = olaf["contact_tolerance"].as<double>();
-        // contact-aided InEKF noise (training ArtiH1OlafEnvCfg.ekf_*)
-        OlafInEKF::Params ep;
-        if (const YAML::Node e = olaf["ekf"]) {
+        for (std::size_t i = 0; i < 3; ++i) loco_walk_range_[i] = {walk_range[i].at(0), walk_range[i].at(1)};
+        for (std::size_t i = 0; i < 4; ++i) loco_stand_range_[i] = {stand_range[i].at(0), stand_range[i].at(1)};
+        loco_stand_rate_ = read_array<4>(loco, "stand_command_rate");
+        if (loco["stand_stick_expo"]) loco_stand_stick_expo_ = std::clamp(loco["stand_stick_expo"].as<double>(), 0.0, 1.0);
+        if (loco["stand_target_tau"]) loco_stand_target_tau_ = std::max(0.0, loco["stand_target_tau"].as<double>());
+        loco_knn_ = loco["reference_knn"].as<int>();
+        if (loco["contact_tolerance"]) loco_contact_tolerance_ = loco["contact_tolerance"].as<double>();
+        // contact-aided InEKF noise (training ArtiH1LocoEnvCfg.ekf_*)
+        ArtiH1InEKF::Params ep;
+        if (const YAML::Node e = loco["ekf"]) {
             const auto get = [&e](const char* key, double& v) { if (e[key]) v = e[key].as<double>(); };
             get("gyro_noise", ep.gyro_noise);
             get("accel_noise", ep.accel_noise);
@@ -112,25 +112,25 @@ robot::ArtiH1::ArtiH1(const std::string& config_file, const std::string& model_f
             get("init_accel_bias", ep.init_accel_bias);
             if (e["freeze_gyro_bias_z"]) ep.freeze_gyro_bias_z = e["freeze_gyro_bias_z"].as<bool>();
         }
-        olaf_ekf_.configure(ep);
+        loco_ekf_.configure(ep);
         // runtime chain (training action_first_order_hold / action_lowpass_hz / action_rate_limit, sim 600 Hz)
-        if (olaf["actuator_rate"]) olaf_actuator_rate_ = olaf["actuator_rate"].as<double>();
-        if (olaf["action_lowpass_hz"]) olaf_lowpass_hz_ = olaf["action_lowpass_hz"].as<double>();
-        olaf_stand_lowpass_hz_ = olaf["stand_action_lowpass_hz"] ? olaf["stand_action_lowpass_hz"].as<double>()
-                                                                 : olaf_lowpass_hz_;
-        if (olaf["stand_switch_timeout"]) olaf_stand_switch_timeout_ = olaf["stand_switch_timeout"].as<double>();
-        if (olaf["action_scale"]) olaf_action_scale_ = read_array<NUM_JOINTS>(olaf, "action_scale");
-        if (olaf["action_rate_limit"]) olaf_rate_limit_ = olaf["action_rate_limit"].as<double>();
-        const auto keys = YAML::LoadFile(olaf["walk_keys_file"].as<std::string>())["walk_keys"]
+        if (loco["actuator_rate"]) loco_actuator_rate_ = loco["actuator_rate"].as<double>();
+        if (loco["action_lowpass_hz"]) loco_lowpass_hz_ = loco["action_lowpass_hz"].as<double>();
+        loco_stand_lowpass_hz_ = loco["stand_action_lowpass_hz"] ? loco["stand_action_lowpass_hz"].as<double>()
+                                                                 : loco_lowpass_hz_;
+        if (loco["stand_switch_timeout"]) loco_stand_switch_timeout_ = loco["stand_switch_timeout"].as<double>();
+        if (loco["action_scale"]) loco_action_scale_ = read_array<NUM_JOINTS>(loco, "action_scale");
+        if (loco["action_rate_limit"]) loco_rate_limit_ = loco["action_rate_limit"].as<double>();
+        const auto keys = YAML::LoadFile(loco["walk_keys_file"].as<std::string>())["walk_keys"]
                               .as<std::vector<std::vector<double>>>();
-        for (const auto& k : keys) olaf_walk_keys_.push_back({k.at(0), k.at(1), k.at(2)});
-        if (olaf_walk_keys_.empty()) throw std::runtime_error("[ArtiH1::ArtiH1] olaf.walk_keys_file has no walk_keys.");
-        std::cout << "[ArtiH1] olaf: walk model " << model_file_ << ", stand model "
-                  << olaf["stand_model_file"].as<std::string>() << ", " << olaf_walk_keys_.size()
+        for (const auto& k : keys) loco_walk_keys_.push_back({k.at(0), k.at(1), k.at(2)});
+        if (loco_walk_keys_.empty()) throw std::runtime_error("[ArtiH1::ArtiH1] arti_h1.walk_keys_file has no walk_keys.");
+        std::cout << "[ArtiH1] loco: walk model " << model_file_ << ", stand model "
+                  << loco["stand_model_file"].as<std::string>() << ", " << loco_walk_keys_.size()
                   << " walk reference keys. Pad: cross = walk, circle = stand at the next touchdown (starts standing)." << std::endl;
-        std::cout << "[ArtiH1] olaf runtime: first-order hold to " << olaf_actuator_rate_ << " Hz, slew "
-                  << olaf_rate_limit_ << " rad/s, low-pass walk " << olaf_lowpass_hz_ << " Hz / stand "
-                  << olaf_stand_lowpass_hz_ << " Hz (servo thread)" << std::endl;
+        std::cout << "[ArtiH1] loco runtime: first-order hold to " << loco_actuator_rate_ << " Hz, slew "
+                  << loco_rate_limit_ << " rad/s, low-pass walk " << loco_lowpass_hz_ << " Hz / stand "
+                  << loco_stand_lowpass_hz_ << " Hz (servo thread)" << std::endl;
     }
     // Walking PD gains: motor.yaml 'kp' / 'kd' per motor (driver units, the real robot gains).
     for (std::size_t i = 0; i < NUM_JOINTS && motor_io_; ++i) {
@@ -177,7 +177,7 @@ robot::ArtiH1::ArtiH1(const std::string& config_file, const std::string& model_f
 }
 
 robot::ArtiH1::~ArtiH1() {
-    olaf_servo_stop();
+    loco_servo_stop();
     safety_stop();
     if (log_file_ != nullptr) {
         std::fclose(log_file_);

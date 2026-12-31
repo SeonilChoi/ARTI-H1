@@ -3,7 +3,7 @@
 // Runs the controller's two periodic loops the way the controller schedules them (steady clock, sleep_until, no
 // real-time priority), without hardware:
 //   control loop  policy.control_dt (50 Hz): one walking-policy update per tick, on a random observation
-//   servo loop    olaf.actuator_rate (600 Hz): the per-joint hold / low-pass arithmetic of one servo tick
+//   servo loop    arti_h1.actuator_rate (600 Hz): the per-joint hold / low-pass arithmetic of one servo tick
 // and reports how late each tick started and how long the loops stalled.
 // Pass (control loop): no missed period (a tick that starts a whole period late) and no stall longer than the safety
 // link's loop_timeout_ms (longer = the ESP32 heartbeat counter stops and the motor contactor opens).
@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
         const YAML::Node robot = YAML::LoadFile(o.robot_yaml);
         const YAML::Node safety = YAML::LoadFile(o.safety_yaml);
         const double control_dt = robot["policy"]["control_dt"].as<double>();
-        const double servo_rate = robot["olaf"]["actuator_rate"].as<double>();
+        const double servo_rate = robot["arti_h1"]["actuator_rate"].as<double>();
         const double servo_dt = 1.0 / servo_rate;
         const double stall_limit = safety["loop_timeout_ms"].as<double>() / 1000.0;
 

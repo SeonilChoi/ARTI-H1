@@ -20,26 +20,26 @@
 using namespace robot::arti_h1_detail;
 
 template <typename MotorStatus>
-void robot::ArtiH1::olaf_switch_reset(const MotorStatus& motor_status) {
+void robot::ArtiH1::loco_switch_reset(const MotorStatus& motor_status) {
     std::array<double, NUM_JOINTS> q{};
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         q[i] = motor_status[joint_id_to_motor_index_.at(kinematics_->joint_id(kPolicyJointNames[i]))].position;
-        const double a = olaf::pose_action(q[i], default_pose_[i], olaf_action_scale_[i]);
+        const double a = arti_h1_math::pose_action(q[i], default_pose_[i], loco_action_scale_[i]);
         previous_actions_[i] = previous_actions2_[i] = previous_actions3_[i] = a;
     }
     q_target_ = q;
-    if (olaf_servo_run_) {
-        std::lock_guard<std::mutex> lock(olaf_servo_mutex_);
-        olaf_q_des_prev_ = q;
-        olaf_q_des_ = q;
-        olaf_q_filt_ = q;
-        olaf_servo_tick_ = olaf::servo_ticks(control_dt_, olaf_actuator_rate_);
+    if (loco_servo_run_) {
+        std::lock_guard<std::mutex> lock(loco_servo_mutex_);
+        loco_q_des_prev_ = q;
+        loco_q_des_ = q;
+        loco_q_filt_ = q;
+        loco_servo_tick_ = arti_h1_math::servo_ticks(control_dt_, loco_actuator_rate_);
     }
 }
 
 // Pad / I3 command for this tick: mode (I3), WALK / STAND switching (cross / circle, the stand request until the
 // touchdown, safety reactions) and the control input g. Runs in observation() after the state estimate.
-void robot::ArtiH1::olaf_update_command(const motor_interface::motor_state_t* motor_status) {
+void robot::ArtiH1::loco_update_command(const motor_interface::motor_state_t* motor_status) {
     joy_interface::joy_data_t joy_data{};
     joy_io_->read(joy_data);
     // joystick lost = protective stop: the pad reads as released (zero command, the policy stands). When it is back,
@@ -57,82 +57,82 @@ void robot::ArtiH1::olaf_update_command(const motor_interface::motor_state_t* mo
     }
     if (joy_wait_neutral_) joy_data = joy_interface::joy_data_t{};
     // I3 autonomous mode (off unless enabled): the external command replaces the sticks and cross / circle
-    const bool external = olaf_update_mode(joy_data, joy_connected && !joy_wait_neutral_);
+    const bool external = loco_update_mode(joy_data, joy_connected && !joy_wait_neutral_);
     const bool new_external = external && external_.revision != external_revision_done_;
     if (external) external_revision_done_ = external_.revision;
     // policy switch on the pad (paper: the Animation Engine switches policies): cross = walk, circle = stand.
     // The WALK policy steps in place at zero stick. A switch resets the action history / servo like the env reset.
     // An emergency stop or the IMU hold ignores both mode buttons; a ToF protective stop ends walking (STAND at the
     // next touchdown, below) and refuses WALK while its cause is present. Nothing happens while standing.
-    if (safety_protective_stop_ && olaf_walking_ && !olaf_stand_request_ && !holding_) {
-        olaf_stand_request_ = true;
-        olaf_stand_request_time_ = 0.0;
-        std::cout << "[ArtiH1] olaf: protective stop (ESP32 ToF), STAND at the next touchdown" << std::endl;
+    if (safety_protective_stop_ && loco_walking_ && !loco_stand_request_ && !holding_) {
+        loco_stand_request_ = true;
+        loco_stand_request_time_ = 0.0;
+        std::cout << "[ArtiH1] loco: protective stop (ESP32 ToF), STAND at the next touchdown" << std::endl;
     }
     const bool cross_edge = external ? (new_external && external_.policy == kPolicyWalk)
-                                     : (joy_data.cross && !olaf_prev_cross_);
+                                     : (joy_data.cross && !loco_prev_cross_);
     const bool circle_edge = external ? (new_external && external_.policy == kPolicyStand)
-                                      : (joy_data.circle && !olaf_prev_circle_);
+                                      : (joy_data.circle && !loco_prev_circle_);
     const uint32_t request_seq = external ? external_.command_seq : 0;
-    if (cross_edge && !olaf_walking_ && !safety_estop_ && !holding_ && safety_block_walk_) {
-        std::cout << "[ArtiH1] olaf: WALK refused, ESP32 protective stop cause present (ToF)" << std::endl;
+    if (cross_edge && !loco_walking_ && !safety_estop_ && !holding_ && safety_block_walk_) {
+        std::cout << "[ArtiH1] loco: WALK refused, ESP32 protective stop cause present (ToF)" << std::endl;
     }
     if (safety_estop_ || holding_) {
         // mode buttons ignored; the policy does not run (control())
-    } else if (cross_edge && !olaf_walking_ && !safety_block_walk_) {
-        olaf_walking_ = true;
-        olaf_phase_ = olaf_walk_start_phase_;   // training: walking episodes from the stance start at this phase
-        olaf_reset_path();
-        olaf_switch_reset(motor_status);
+    } else if (cross_edge && !loco_walking_ && !safety_block_walk_) {
+        loco_walking_ = true;
+        loco_phase_ = loco_walk_start_phase_;   // training: walking episodes from the stance start at this phase
+        loco_reset_path();
+        loco_switch_reset(motor_status);
         ++policy_switches_;
         switch_command_seq_ = request_seq;
-        std::cout << "[ArtiH1] olaf: WALK policy" << std::endl;
-    } else if (circle_edge && olaf_walking_ && !olaf_stand_request_) {
-        olaf_stand_request_ = true;             // switch at the next touchdown (below), stepping at zero velocity
-        olaf_stand_request_time_ = 0.0;
-        olaf_request_seq_ = request_seq;
-        std::cout << "[ArtiH1] olaf: STAND requested (switch at the next touchdown)" << std::endl;
+        std::cout << "[ArtiH1] loco: WALK policy" << std::endl;
+    } else if (circle_edge && loco_walking_ && !loco_stand_request_) {
+        loco_stand_request_ = true;             // switch at the next touchdown (below), stepping at zero velocity
+        loco_stand_request_time_ = 0.0;
+        loco_request_seq_ = request_seq;
+        std::cout << "[ArtiH1] loco: STAND requested (switch at the next touchdown)" << std::endl;
     }
-    const bool both_down = olaf_contact_[0] && olaf_contact_[1];
+    const bool both_down = loco_contact_[0] && loco_contact_[1];
     bool stand_now = false;
-    if (olaf_stand_request_) {
-        olaf_stand_request_time_ += control_dt_;
-        const bool touchdown = both_down && !olaf_both_down_prev_;
-        const bool timeout = olaf_stand_request_time_ >= olaf_stand_switch_timeout_;
+    if (loco_stand_request_) {
+        loco_stand_request_time_ += control_dt_;
+        const bool touchdown = both_down && !loco_both_down_prev_;
+        const bool timeout = loco_stand_request_time_ >= loco_stand_switch_timeout_;
         stand_now = touchdown || timeout;
-        if (timeout && !touchdown) std::cout << "[ArtiH1] olaf: no touchdown within the timeout, STAND anyway" << std::endl;
+        if (timeout && !touchdown) std::cout << "[ArtiH1] loco: no touchdown within the timeout, STAND anyway" << std::endl;
     }
-    olaf_both_down_prev_ = both_down;
+    loco_both_down_prev_ = both_down;
     if (stand_now) {
-        olaf_stand_request_ = false;
-        olaf_walking_ = false;
-        olaf_stand_switch_ = true;              // g = the current stick target below (env: g = g_target at reset)
-        olaf_reset_path();                      // training: standing episodes from mid-stride start at the torso
-        olaf_switch_reset(motor_status);
+        loco_stand_request_ = false;
+        loco_walking_ = false;
+        loco_stand_switch_ = true;              // g = the current stick target below (env: g = g_target at reset)
+        loco_reset_path();                      // training: standing episodes from mid-stride start at the torso
+        loco_switch_reset(motor_status);
         ++policy_switches_;
-        switch_command_seq_ = olaf_request_seq_;
-        std::cout << "[ArtiH1] olaf: STAND policy" << std::endl;
+        switch_command_seq_ = loco_request_seq_;
+        std::cout << "[ArtiH1] loco: STAND policy" << std::endl;
     }
-    olaf_prev_cross_ = joy_data.cross;
-    olaf_prev_circle_ = joy_data.circle;
+    loco_prev_cross_ = joy_data.cross;
+    loco_prev_circle_ = joy_data.circle;
     const auto dead = [this](double v) { return std::abs(v) < stick_deadzone_ ? 0.0 : v; };
     // stick in [-1, 1] -> [min, max] of the training range (0 stays 0)
     const auto span = [](double v, const std::array<double, 2>& r) { return v >= 0.0 ? v * r[1] : -v * r[0]; };
-    if (olaf_walking_ && olaf_stand_request_) {
-        const auto p = olaf_project_walk({0.0, 0.0, 0.0});   // stop request: step in place until the touchdown
-        olaf_g_ = {p[0], p[1], p[2], 0.0};
+    if (loco_walking_ && loco_stand_request_) {
+        const auto p = loco_project_walk({0.0, 0.0, 0.0});   // stop request: step in place until the touchdown
+        loco_g_ = {p[0], p[1], p[2], 0.0};
         command_ = p;
-    } else if (olaf_walking_) {
-        std::array<double, 3> g{span(dead(joy_data.stick_ly), olaf_walk_range_[0]),
-                                span(-dead(joy_data.stick_lx), olaf_walk_range_[1]),
-                                span(-dead(joy_data.stick_rx), olaf_walk_range_[2])};
+    } else if (loco_walking_) {
+        std::array<double, 3> g{span(dead(joy_data.stick_ly), loco_walk_range_[0]),
+                                span(-dead(joy_data.stick_lx), loco_walk_range_[1]),
+                                span(-dead(joy_data.stick_rx), loco_walk_range_[2])};
         if (external) {
             for (std::size_t i = 0; i < 3; ++i) {
-                g[i] = std::clamp(external_.walk[i], olaf_walk_range_[i][0], olaf_walk_range_[i][1]);
+                g[i] = std::clamp(external_.walk[i], loco_walk_range_[i][0], loco_walk_range_[i][1]);
             }
         }
-        const auto p = olaf_project_walk(g);   // onto the reference coverage, as the env samples g
-        olaf_g_ = {p[0], p[1], p[2], 0.0};
+        const auto p = loco_project_walk(g);   // onto the reference coverage, as the env samples g
+        loco_g_ = {p[0], p[1], p[2], 0.0};
         command_ = p;
     } else {
         // left stick: pitch (push = nose down, +pitch) / roll (right = lean right, +roll), right stick: yaw (right =
@@ -142,32 +142,32 @@ void robot::ArtiH1::olaf_update_command(const motor_interface::motor_state_t* mo
             const double m = std::abs(v);
             if (m < stick_deadzone_) return 0.0;
             const double x = std::copysign(std::min(1.0, (m - stick_deadzone_) / (1.0 - stick_deadzone_)), v);
-            return (1.0 - olaf_stand_stick_expo_) * x + olaf_stand_stick_expo_ * x * x * x;
+            return (1.0 - loco_stand_stick_expo_) * x + loco_stand_stick_expo_ * x * x * x;
         };
-        std::array<double, 4> raw{span(shape(joy_data.stick_ry), olaf_stand_range_[0]),
-                                  span(shape(joy_data.stick_lx), olaf_stand_range_[1]),
-                                  span(shape(joy_data.stick_ly), olaf_stand_range_[2]),
-                                  span(-shape(joy_data.stick_rx), olaf_stand_range_[3])};
+        std::array<double, 4> raw{span(shape(joy_data.stick_ry), loco_stand_range_[0]),
+                                  span(shape(joy_data.stick_lx), loco_stand_range_[1]),
+                                  span(shape(joy_data.stick_ly), loco_stand_range_[2]),
+                                  span(-shape(joy_data.stick_rx), loco_stand_range_[3])};
         if (external) {
             for (std::size_t i = 0; i < 4; ++i) {
-                raw[i] = std::clamp(external_.stand[i], olaf_stand_range_[i][0], olaf_stand_range_[i][1]);
+                raw[i] = std::clamp(external_.stand[i], loco_stand_range_[i][0], loco_stand_range_[i][1]);
             }
         }
-        if (olaf_stand_switch_ || olaf_stand_target_tau_ <= 0.0) {
-            olaf_g_target_filt_ = raw;
+        if (loco_stand_switch_ || loco_stand_target_tau_ <= 0.0) {
+            loco_g_target_filt_ = raw;
         } else {
-            const double a = 1.0 - std::exp(-control_dt_ / olaf_stand_target_tau_);
-            for (std::size_t i = 0; i < 4; ++i) olaf_g_target_filt_[i] += a * (raw[i] - olaf_g_target_filt_[i]);
+            const double a = 1.0 - std::exp(-control_dt_ / loco_stand_target_tau_);
+            for (std::size_t i = 0; i < 4; ++i) loco_g_target_filt_[i] += a * (raw[i] - loco_g_target_filt_[i]);
         }
-        olaf_g_target_ = olaf_g_target_filt_;   // then followed at stand_command_rate (olaf_advance)
-        if (olaf_stand_switch_) olaf_g_ = olaf_g_target_;
-        olaf_stand_switch_ = false;
+        loco_g_target_ = loco_g_target_filt_;   // then followed at stand_command_rate (loco_advance)
+        if (loco_stand_switch_) loco_g_ = loco_g_target_;
+        loco_stand_switch_ = false;
         command_ = {0.0, 0.0, 0.0};
     }
 }
 
 void robot::ArtiH1::safe_stop(const std::string& reason) {
-    olaf_servo_stop();
+    loco_servo_stop();
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         motor_command_[i] = motor_interface::motor_command_t{};
         motor_command_[i].kd = policy_kd_[i];
@@ -221,19 +221,19 @@ void robot::ArtiH1::imu_hold_release() {
     // like a switch to STAND (env reset): a(t) history and servo from the measured pose; the state estimate and the
     // own attitude filter restart from the IMU, since they ran on the frozen samples during the hold. No task resumes:
     // the I3 mode already went back to joystick when the hold started.
-    const bool was_walking = olaf_walking_;
+    const bool was_walking = loco_walking_;
     holding_ = false;
-    olaf_walking_ = false;
-    olaf_stand_request_ = false;
-    olaf_stand_switch_ = true;   // g = the current stick target (olaf_update_command)
+    loco_walking_ = false;
+    loco_stand_request_ = false;
+    loco_stand_switch_ = true;   // g = the current stick target (loco_update_command)
     attitude_initialized_ = false;
-    olaf_est_init_ = false;
-    olaf_est_steps_ = 0;
-    olaf_switch_reset(last_motor_status_);
-    if (olaf_servo_run_) {
-        std::lock_guard<std::mutex> lock(olaf_servo_mutex_);
-        olaf_servo_walking_ = false;
-        olaf_servo_active_ = true;   // the servo holds the measured pose until the next q_des
+    loco_est_init_ = false;
+    loco_est_steps_ = 0;
+    loco_switch_reset(last_motor_status_);
+    if (loco_servo_run_) {
+        std::lock_guard<std::mutex> lock(loco_servo_mutex_);
+        loco_servo_walking_ = false;
+        loco_servo_active_ = true;   // the servo holds the measured pose until the next q_des
     }
     if (was_walking) {
         ++policy_switches_;
@@ -278,12 +278,12 @@ void robot::ArtiH1::control() {
     if (imu_stale_ && !holding_) {
         holding_ = true;
         hold_from_ = q_target_;
-        if (olaf_obs_ && olaf_servo_run_) {
+        if (loco_obs_ && loco_servo_run_) {
             // the hold writes the motor commands from here on; under the servo lock, so a servo write cannot land after
-            // it. Before the servo has started q_target_ is still the standing pose (olaf_q_filt_ is not set yet).
-            std::lock_guard<std::mutex> lock(olaf_servo_mutex_);
-            olaf_servo_active_ = false;
-            hold_from_ = olaf_q_filt_;
+            // it. Before the servo has started q_target_ is still the standing pose (loco_q_filt_ is not set yet).
+            std::lock_guard<std::mutex> lock(loco_servo_mutex_);
+            loco_servo_active_ = false;
+            hold_from_ = loco_q_filt_;
         }
         hold_start_ = now;
         std::cerr << "[ArtiH1] protective stop (IMU lost): policy stopped, holding the pose (settle to the default"
@@ -302,9 +302,9 @@ void robot::ArtiH1::control() {
         // action_ = q_des (rad, policy order): default pose + scaled action + nominal gait at the next clock
         // phase, clamped to the training joint limits (hip_roll +-15 deg).
         controller::OnnxPolicy* active = walk_policy_;
-        if (olaf_obs_ && !olaf_walking_) active = olaf_stand_controller_.get();
+        if (loco_obs_ && !loco_walking_) active = loco_stand_controller_.get();
         active->update(observation_, action_);
-        if (olaf_obs_) {
+        if (loco_obs_) {
             // q_des goes to the servo thread (first-order hold, slew limit, low-pass at the actuator rate). On the first
             // step the servo starts from q_target_ = the default pose the robot stands in (the env resets q_des, its
             // history and the filter to the reset pose and ramps from there), so the first q_des is ramped, not jumped.
@@ -312,14 +312,14 @@ void robot::ArtiH1::control() {
             if (actions.size() != NUM_JOINTS) {
                 throw std::runtime_error("[ArtiH1::control] The ONNX model has no 'actions' output (needs export_onnx.py).");
             }
-            if (!olaf_servo_run_) olaf_servo_start();
+            if (!loco_servo_run_) loco_servo_start();
             std::copy(action_.begin(), action_.end(), q_target_.begin());
-            olaf_servo_set(q_target_);
+            loco_servo_set(q_target_);
             previous_actions3_ = previous_actions2_;
             previous_actions2_ = previous_actions_;
             std::copy(actions.begin(), actions.end(), previous_actions_.begin());
             if (log_file_ != nullptr) write_log_row();
-            olaf_advance();   // ArtiH1OlafEnv._pre_physics_step: phase, path frame, standing g follow
+            loco_advance();   // ArtiH1LocoEnv._pre_physics_step: phase, path frame, standing g follow
             return;
         }
     }
@@ -330,8 +330,8 @@ void robot::ArtiH1::control() {
 // I3 autonomous mode (ROS 2 controller node)
 
 void robot::ArtiH1::enable_autonomous_mode(bool on, double pad_threshold) {
-    if (on && !olaf_obs_) {
-        std::cout << "[ArtiH1] autonomous mode needs policy.observation olaf; it stays off." << std::endl;
+    if (on && !loco_obs_) {
+        std::cout << "[ArtiH1] autonomous mode needs policy.observation arti_h1; it stays off." << std::endl;
         on = false;
     }
     autonomous_allowed_ = on;
@@ -340,7 +340,7 @@ void robot::ArtiH1::enable_autonomous_mode(bool on, double pad_threshold) {
     if (on) std::cout << "[ArtiH1] autonomous mode available: START in stand-neutral toggles it." << std::endl;
 }
 
-bool robot::ArtiH1::olaf_update_mode(const joy_interface::joy_data_t& joy, bool joy_ok) {
+bool robot::ArtiH1::loco_update_mode(const joy_interface::joy_data_t& joy, bool joy_ok) {
     const bool start_edge = joy_ok && joy.start && !prev_start_;
     prev_start_ = joy_ok && joy.start;
     if (!autonomous_allowed_) return false;
@@ -356,10 +356,10 @@ bool robot::ArtiH1::olaf_update_mode(const joy_interface::joy_data_t& joy, bool 
     const auto leave = [this](const char* why) {
         autonomous_ = false;
         external_ = ExternalCommand{};
-        if (olaf_walking_ && !olaf_stand_request_) {
-            olaf_stand_request_ = true;   // stand at the next touchdown, as after circle
-            olaf_stand_request_time_ = 0.0;
-            olaf_request_seq_ = 0;
+        if (loco_walking_ && !loco_stand_request_) {
+            loco_stand_request_ = true;   // stand at the next touchdown, as after circle
+            loco_stand_request_time_ = 0.0;
+            loco_request_seq_ = 0;
         }
         std::cout << "[ArtiH1] joystick mode (" << why << ")" << std::endl;
     };
@@ -380,7 +380,7 @@ bool robot::ArtiH1::olaf_update_mode(const joy_interface::joy_data_t& joy, bool 
     }
 
     if (start_edge) {
-        const bool stand_neutral = !olaf_walking_ && !olaf_stand_request_ && sticks_neutral;
+        const bool stand_neutral = !loco_walking_ && !loco_stand_request_ && sticks_neutral;
         if (safety_estop_ || holding_) {
             std::cout << "[ArtiH1] autonomous mode refused: emergency stop or IMU hold" << std::endl;
         } else if (!stand_neutral) {
@@ -397,16 +397,16 @@ bool robot::ArtiH1::olaf_update_mode(const joy_interface::joy_data_t& joy, bool 
 robot::ArtiH1::Status robot::ArtiH1::status() const {
     Status s;
     s.autonomous = autonomous_;
-    s.policy = olaf_walking_ ? kPolicyWalk : kPolicyStand;
-    s.switching = olaf_stand_request_;
+    s.policy = loco_walking_ ? kPolicyWalk : kPolicyStand;
+    s.switching = loco_stand_request_;
     s.estop = safety_estop_;
     s.protective_stop = safety_protective_stop_ || safety_block_walk_ || holding_ || joy_wait_neutral_;
     s.fallen = fallen_;
     double err = 0.0;
-    for (std::size_t i = 0; i < 4; ++i) err = std::max(err, std::abs(olaf_g_[i] - olaf_g_target_[i]));
-    s.pose_settled = !olaf_walking_ && !olaf_stand_request_ && err < 0.01;
+    for (std::size_t i = 0; i < 4; ++i) err = std::max(err, std::abs(loco_g_[i] - loco_g_target_[i]));
+    s.pose_settled = !loco_walking_ && !loco_stand_request_ && err < 0.01;
     s.cmd = command_;
-    s.meas = olaf_meas_;
+    s.meas = loco_meas_;
     s.policy_switches = policy_switches_;
     s.switch_command_seq = switch_command_seq_;
     return s;

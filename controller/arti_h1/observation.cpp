@@ -141,19 +141,19 @@ void robot::ArtiH1::observation() {
         imu_data.angular_velocity[2] - imu_gyro_bias_[2]
     );
 
-    if (olaf_obs_) {
+    if (loco_obs_) {
         // InEKF inputs in the pelvis axes at the IMU (the sim IMU: pelvis orientation, ARTI_H1_IMU_OFFSET_FROM_PELVIS):
         // gyro (bias calibrated), accelerometer (specific force), IMU position in the pelvis frame
         const Eigen::Vector3d accel_imu(imu_data.linear_acceleration[0], imu_data.linear_acceleration[1],
                                         imu_data.linear_acceleration[2]);
         const Eigen::Vector3d imu_root = kinematics_->frame_position(imu_frame_id_) + root_R_frame * imu_translation_;
-        olaf_estimate(world_R_root, root_R_imu * angular_velocity_imu, root_R_imu * accel_imu, imu_root);
-        olaf_update_command(motor_status);
-        olaf::ObservationInput in;
-        in.path = olaf_path_;
-        in.pos = olaf_pos_;
-        in.R = olaf_R_;
-        in.vel = olaf_vel_;
+        loco_estimate(world_R_root, root_R_imu * angular_velocity_imu, root_R_imu * accel_imu, imu_root);
+        loco_update_command(motor_status);
+        arti_h1_math::ObservationInput in;
+        in.path = loco_path_;
+        in.pos = loco_pos_;
+        in.R = loco_R_;
+        in.vel = loco_vel_;
         in.gyro = root_R_imu * angular_velocity_imu;
         for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
             const auto& m = motor_status[joint_id_to_motor_index_.at(kinematics_->joint_id(kPolicyJointNames[i]))];
@@ -164,32 +164,32 @@ void robot::ArtiH1::observation() {
         in.default_pose = default_pose_;
         in.action = previous_actions_;
         in.action_prev = previous_actions2_;
-        in.thermal_clip = olaf_thermal_clip_;
-        in.walking = olaf_walking_;
-        in.phase = olaf_phase_;
-        in.g = olaf_g_;
-        olaf::build_observation(in, observation_);   // layout in arti_h1/olaf_math.hpp
+        in.thermal_clip = loco_thermal_clip_;
+        in.walking = loco_walking_;
+        in.phase = loco_phase_;
+        in.g = loco_g_;
+        arti_h1_math::build_observation(in, observation_);   // layout in arti_h1/arti_h1_math.hpp
         {
-            const Eigen::Vector3d v = olaf_R_.transpose() * olaf_vel_;
+            const Eigen::Vector3d v = loco_R_.transpose() * loco_vel_;
             const Eigen::Vector3d w = root_R_imu * angular_velocity_imu;
-            olaf_meas_ = {v.x(), v.y(), w.z()};                         // status only (I3 RobotStatus)
+            loco_meas_ = {v.x(), v.y(), w.z()};                         // status only (I3 RobotStatus)
         }
-        gait_phase_ = olaf_walking_ ? olaf_phase_ : 0.0;   // logged in the 'phase' column
+        gait_phase_ = loco_walking_ ? loco_phase_ : 0.0;   // logged in the 'phase' column
         return;
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// arti_h1_olaf (arXiv 2512.16705) support: state estimate, path frame, control input g. Mirrors ArtiH1OlafEnv.
+// humanoid_sim (arXiv 2512.16705) support: state estimate, path frame, control input g. Mirrors ArtiH1LocoEnv.
 
-std::array<double, 3> robot::ArtiH1::olaf_project_walk(const std::array<double, 3>& g) const {
-    // ArtiH1OlafEnv._walk_blend (arti_h1/olaf_math.hpp)
-    return olaf::project_walk(g, olaf_walk_keys_, olaf_walk_range_, olaf_knn_);
+std::array<double, 3> robot::ArtiH1::loco_project_walk(const std::array<double, 3>& g) const {
+    // ArtiH1LocoEnv._walk_blend (arti_h1/arti_h1_math.hpp)
+    return arti_h1_math::project_walk(g, loco_walk_keys_, loco_walk_range_, loco_knn_);
 }
 
-void robot::ArtiH1::olaf_estimate(const Eigen::Matrix3d& world_R_root, const Eigen::Vector3d& gyro_root,
+void robot::ArtiH1::loco_estimate(const Eigen::Matrix3d& world_R_root, const Eigen::Vector3d& gyro_root,
                                   const Eigen::Vector3d& accel_root, const Eigen::Vector3d& imu_root) {
-    // ArtiH1OlafEnv._estimate: contact-aided InEKF with the body origin at the IMU, pelvis axes. The soles s_i are the
+    // ArtiH1LocoEnv._estimate: contact-aided InEKF with the body origin at the IMU, pelvis axes. The soles s_i are the
     // leg kinematics relative to the IMU. The policy only sees the pelvis relative to the path frame, which is
     // integrated in the same estimator frame, so the unobservable absolute position / yaw drift does not matter.
     std::array<Eigen::Vector3d, 2> s{};
@@ -197,51 +197,51 @@ void robot::ArtiH1::olaf_estimate(const Eigen::Matrix3d& world_R_root, const Eig
         s[i] = kinematics_->frame_position(foot_frame_ids_[i]) +
                kinematics_->frame_rotation(foot_frame_ids_[i]) * foot_toe_offsets_[i] - imu_root;
     }
-    // one filter step, then (first olaf_restart_steps_ estimates) the restart from the MTi-3 attitude, as the env
-    const bool restart = !olaf_est_init_ || olaf_est_steps_ < olaf_restart_steps_;
-    if (olaf_est_init_) {
-        olaf_ekf_.propagate(gyro_root, accel_root, control_dt_);
-        std::array<Eigen::Vector3d, 2> rel{olaf_ekf_.R() * s[0], olaf_ekf_.R() * s[1]};
+    // one filter step, then (first loco_restart_steps_ estimates) the restart from the MTi-3 attitude, as the env
+    const bool restart = !loco_est_init_ || loco_est_steps_ < loco_restart_steps_;
+    if (loco_est_init_) {
+        loco_ekf_.propagate(gyro_root, accel_root, control_dt_);
+        std::array<Eigen::Vector3d, 2> rel{loco_ekf_.R() * s[0], loco_ekf_.R() * s[1]};
         const double zmin = std::min(rel[0].z(), rel[1].z());
         std::array<bool, 2> contact{};
-        for (std::size_t i = 0; i < 2; ++i) contact[i] = rel[i].z() - zmin < olaf_contact_tolerance_;
-        olaf_ekf_.correct(s, contact);
+        for (std::size_t i = 0; i < 2; ++i) contact[i] = rel[i].z() - zmin < loco_contact_tolerance_;
+        loco_ekf_.correct(s, contact);
     }
-    if (restart) olaf_ekf_.reset(world_R_root, s);
-    ++olaf_est_steps_;
-    olaf_est_init_ = true;
-    olaf_R_ = olaf_ekf_.R();
-    const Eigen::Vector3d w = gyro_root - olaf_ekf_.gyro_bias();
-    olaf_pos_ = olaf_ekf_.p() - olaf_R_ * imu_root;
-    olaf_vel_ = olaf_ekf_.v() - olaf_R_ * w.cross(imu_root);
-    olaf_contact_ = olaf_ekf_.contact();
+    if (restart) loco_ekf_.reset(world_R_root, s);
+    ++loco_est_steps_;
+    loco_est_init_ = true;
+    loco_R_ = loco_ekf_.R();
+    const Eigen::Vector3d w = gyro_root - loco_ekf_.gyro_bias();
+    loco_pos_ = loco_ekf_.p() - loco_R_ * imu_root;
+    loco_vel_ = loco_ekf_.v() - loco_R_ * w.cross(imu_root);
+    loco_contact_ = loco_ekf_.contact();
     for (std::size_t i = 0; i < 2; ++i) {
-        olaf_feet_world_[i] = olaf_ekf_.p() + olaf_R_ * s[i];
-        olaf_feet_yaw_[i] = yaw_of(olaf_R_ * kinematics_->frame_rotation(foot_frame_ids_[i]));
+        loco_feet_world_[i] = loco_ekf_.p() + loco_R_ * s[i];
+        loco_feet_yaw_[i] = yaw_of(loco_R_ * kinematics_->frame_rotation(foot_frame_ids_[i]));
     }
-    olaf_root_yaw_ = yaw_of(olaf_R_);
-    if (restart) olaf_reset_path();
+    loco_root_yaw_ = yaw_of(loco_R_);
+    if (restart) loco_reset_path();
 }
 
-void robot::ArtiH1::olaf_reset_path() {
+void robot::ArtiH1::loco_reset_path() {
     // the env starts the path frame at the spawned torso (position, heading)
-    olaf_path_ = {olaf_pos_.x(), olaf_pos_.y(), olaf_root_yaw_};
-    if (!olaf_walking_) olaf_g_ = olaf_g_target_;
+    loco_path_ = {loco_pos_.x(), loco_pos_.y(), loco_root_yaw_};
+    if (!loco_walking_) loco_g_ = loco_g_target_;
 }
 
-void robot::ArtiH1::olaf_advance() {
-    olaf::AdvanceInput in;
-    in.walking = olaf_walking_;
+void robot::ArtiH1::loco_advance() {
+    arti_h1_math::AdvanceInput in;
+    in.walking = loco_walking_;
     in.dt = control_dt_;
-    in.walk_period = olaf_walk_period_;
-    in.g_target = olaf_g_target_;
-    in.stand_rate = olaf_stand_rate_;
-    in.feet_world = olaf_feet_world_;
-    in.feet_yaw = olaf_feet_yaw_;
-    in.stand_path_tau = olaf_stand_path_tau_;
-    in.pos = olaf_pos_;
-    in.root_yaw = olaf_root_yaw_;
-    in.path_max_distance = olaf_path_max_distance_;
-    in.path_max_yaw = olaf_path_max_yaw_;
-    olaf::advance(in, olaf_phase_, olaf_path_, olaf_g_);
+    in.walk_period = loco_walk_period_;
+    in.g_target = loco_g_target_;
+    in.stand_rate = loco_stand_rate_;
+    in.feet_world = loco_feet_world_;
+    in.feet_yaw = loco_feet_yaw_;
+    in.stand_path_tau = loco_stand_path_tau_;
+    in.pos = loco_pos_;
+    in.root_yaw = loco_root_yaw_;
+    in.path_max_distance = loco_path_max_distance_;
+    in.path_max_yaw = loco_path_max_yaw_;
+    arti_h1_math::advance(in, loco_phase_, loco_path_, loco_g_);
 }

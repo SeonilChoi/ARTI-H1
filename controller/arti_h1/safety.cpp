@@ -115,7 +115,7 @@ void robot::ArtiH1::safety_service() {
     safety_view_ = safety_link_->view();
     safety_healthy_ = safety_link_->healthy(safety_view_);
 
-    // HOST_CMD mode: autonomous while the I3 external command drives the robot (olaf_update_mode), else joystick.
+    // HOST_CMD mode: autonomous while the I3 external command drives the robot (loco_update_mode), else joystick.
     // Power request: on until the emergency-stop latch (then the ESP32 opens the contactor, TRIP_HOST_OFF).
     const bool autonomous = autonomous_;
     safety_link_->set_host_state(autonomous ? MODE_AUTONOMOUS : MODE_JOYSTICK, !safety_estop_);
@@ -136,7 +136,7 @@ void robot::ArtiH1::safety_service() {
         }
     }
     if (safety_tof_cal_combo_.update(cal_combo, now)) {
-        if (!safety_powered_ || safety_estop_ || holding_ || olaf_walking_) {
+        if (!safety_powered_ || safety_estop_ || holding_ || loco_walking_) {
             std::cout << "[ArtiH1] safety: ToF calibration refused: stand still on a clear floor after the start-up"
                       << std::endl;
         } else {
@@ -145,7 +145,7 @@ void robot::ArtiH1::safety_service() {
         }
     }
 
-    const safety::Reaction r = safety::react(safety_view_, safety_healthy_, olaf_walking_, autonomous);
+    const safety::Reaction r = safety::react(safety_view_, safety_healthy_, loco_walking_, autonomous);
     if (r.estop && safety_powered_ && !safety_estop_) safety_enter_estop(r.estop_reason);
     if (r.block_walk != safety_block_walk_) {
         std::cout << "[ArtiH1] safety: protective stop cause (ToF) " << (r.block_walk ? "present" : "cleared") << std::endl;
@@ -174,11 +174,11 @@ void robot::ArtiH1::safety_service() {
 
 void robot::ArtiH1::safety_enter_estop(const char* reason) {
     safety_estop_ = true;
-    if (olaf_servo_run_) {
-        std::lock_guard<std::mutex> lock(olaf_servo_mutex_);   // no servo write can land after this
-        olaf_servo_active_ = false;
+    if (loco_servo_run_) {
+        std::lock_guard<std::mutex> lock(loco_servo_mutex_);   // no servo write can land after this
+        loco_servo_active_ = false;
     }
-    olaf_stand_request_ = false;
+    loco_stand_request_ = false;
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) motor_command_[i] = motor_interface::motor_command_t{};
     if (motor_io_) motor_io_->write(motor_command_);
     // power request off now, not at the next safety_service(): the ESP32 opens the contactor (TRIP_HOST_OFF)
